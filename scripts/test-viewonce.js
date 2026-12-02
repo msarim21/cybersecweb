@@ -693,6 +693,32 @@ console.log('\n=== View-once capture / reply tests ===\n');
         assert.deepStrictEqual(reacts(sent), ['⏳', '❌']);
     });
 
+    await ok('view-once buffer map caps TOTAL bytes (32 MB), not just per-entry — oldest evicted first', async () => {
+        resetGlobals();
+        const big = (n) => fakeDownload(Buffer.alloc(20 * 1024 * 1024, n));
+        await vo.captureViewOnce(rawMsg('BIG1', CHAT, voImageMessage()), { download: big(1) });
+        await vo.captureViewOnce(rawMsg('BIG2', CHAT, voImageMessage()), { download: big(2) });
+        // 20 + 20 = 40 MB > 32 MB cap, so BIG1 must be evicted and BIG2 kept.
+        assert.ok(!global._viewOnceBufferMap.has('BIG1'), 'oldest entry must be evicted over the total cap');
+        assert.ok(global._viewOnceBufferMap.has('BIG2'), 'newest entry must survive the total cap');
+        let total = 0;
+        for (const v of global._viewOnceBufferMap.values()) total += v?.buffer?.length || 0;
+        assert.ok(total <= vo.MAX_TOTAL_BYTES, `map total ${total} exceeds cap ${vo.MAX_TOTAL_BYTES}`);
+    });
+
+    await ok('scheduled memory restart exits 77 (respawnable), not 0 (treated as stopped)', () => {
+        const fs = require('fs');
+        const path = require('path');
+        const threadSrc = fs.readFileSync(path.join(__dirname, '..', 'worker', 'bot-thread.js'), 'utf8');
+        const keepaliveSrc = fs.readFileSync(path.join(__dirname, '..', 'keepalive.js'), 'utf8');
+        const runnerSrc = fs.readFileSync(path.join(__dirname, '..', 'worker', 'bot-runner.js'), 'utf8');
+        assert.ok(threadSrc.includes('code === 77'), 'bot-thread must handle exit 77');
+        assert.ok(threadSrc.indexOf('code === 77') < threadSrc.indexOf('code === 0'), '77 must be checked before the code===0 no-restart branch');
+        assert.ok(keepaliveSrc.includes('_botRunnerExit(77)') || keepaliveSrc.includes('process.exit(77)'), 'keepalive scheduled restart must exit 77');
+        assert.ok(runnerSrc.includes('global._botRunnerExit'), 'bot-runner must define _botRunnerExit for graceful coded exits');
+        assert.ok(runnerSrc.includes('shutdown(exitCode'), 'bot-runner shutdown must take an exit code');
+    });
+
     await ok('.vv2 silent mode delivers with no reactions and no text', async () => {
         resetGlobals();
         await vo.captureViewOnce(rawMsg('VO-S2', CHAT, voImageMessage()), { download: fakeDownload(Buffer.from('SIL')) });

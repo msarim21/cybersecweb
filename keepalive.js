@@ -440,10 +440,17 @@ function scheduleBotMemoryRestart(intervalMs) {
         try {
             await _backupOwnSession();
         } catch (_) {}
+        // Exit 77 = SCHEDULED restart — NOT 0 and NOT SIGTERM. The old code
+        // SIGTERMed the child, bot-runner exited 0, and bot-thread.js treats
+        // exit 0 as "no session / manually stopped" and NEVER respawns the
+        // child — that is why the bot died at the 4h/6h restart (15:11 PKT
+        // on 2026-12-02) and stayed dead until a manual redeploy. Exit 77
+        // goes through the thread's normal respawn path instead (~10s).
         try {
-            process.kill(process.pid, 'SIGTERM');
+            if (typeof global._botRunnerExit === 'function') global._botRunnerExit(77);
+            else process.exit(77);
         } catch (_) {
-            process.exit(0);
+            process.exit(77);
         }
     }, msWithJitter);
 

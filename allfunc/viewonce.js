@@ -13,6 +13,11 @@
 const MAX_ENTRIES = 50;
 const TTL_MS = 60 * 60 * 1000;
 const MAX_BYTES = 25 * 1024 * 1024;
+// Total cap across ALL entries. Per-entry MAX_BYTES alone allows
+// 50 x 25 MB = 1.25 GB in a 96-128 MB bot-child heap — the child OOMs,
+// crashes, and the supervisor's restart limit pauses it. 32 MB total
+// fits the child heap with room for Baileys + antidelete caches.
+const MAX_TOTAL_BYTES = 32 * 1024 * 1024;
 const NOTICE_TTL_MS = 24 * 60 * 60 * 1000;
 const VIEWONCE_BLOCKED_NOTICE = (from) => `⚠️ *One-time photo save nahi ho sakti*\n👤 From: @${from}\n\nWhatsApp ab one-time photo/video sirf phone par bhejta hai — bot (linked device) ko sirf khali nishaan milta hai, photo nahi. Ye WhatsApp ki taraf se band hai, bot is ko nahi khol sakta.`;
 
@@ -110,6 +115,17 @@ function _prune(bufferMap, now) {
     }
     while (bufferMap.size > MAX_ENTRIES) {
         bufferMap.delete(bufferMap.keys().next().value);
+    }
+    // Total-bytes cap: drop the OLDEST entries until the whole map fits in
+    // MAX_TOTAL_BYTES. Without this a busy chat fills the map with view-once
+    // media and the child OOMs (see MAX_TOTAL_BYTES above).
+    let totalBytes = 0;
+    for (const v of bufferMap.values()) totalBytes += v?.buffer?.length || 0;
+    while (totalBytes > MAX_TOTAL_BYTES && bufferMap.size > 0) {
+        const firstKey = bufferMap.keys().next().value;
+        const evicted = bufferMap.get(firstKey);
+        totalBytes -= evicted?.buffer?.length || 0;
+        bufferMap.delete(firstKey);
     }
     for (const [k, v] of global._viewOnceHandledIds) {
         if (now - v > TTL_MS) global._viewOnceHandledIds.delete(k);
@@ -622,5 +638,6 @@ module.exports = {
     MAX_ENTRIES,
     TTL_MS,
     MAX_BYTES,
+    MAX_TOTAL_BYTES,
     NOTICE_TTL_MS
 };

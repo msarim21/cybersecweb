@@ -212,7 +212,7 @@ async function runBot() {
     console.log(chalk.green(`[BotRunner:${BOT_NUMBER}] 🟢 Running in isolated mode`));
 }
 
-async function shutdown() {
+async function shutdown(exitCode = 0) {
     if (_shuttingDown) return;
     _shuttingDown = true;
     console.log(chalk.yellow(`[BotRunner:${BOT_NUMBER}] Shutting down — flushing session to DB...`));
@@ -244,8 +244,18 @@ async function shutdown() {
         const pairMod = require('../pair');
         if (typeof pairMod.stopBot === 'function') pairMod.stopBot(BOT_NUMBER);
     } catch (_) {}
-    setTimeout(() => process.exit(0), 1500);
+    setTimeout(() => process.exit(exitCode), 1500);
 }
+
+// Graceful exit with a chosen code. pair.js already calls this for 440
+// (falling back to a raw process.exit(440) when it is missing — which skips
+// the session flush). keepalive calls it with 77 for a scheduled memory
+// restart. A raw process.exit() anywhere else must keep using exit 0/1.
+global._botRunnerExit = (code = 0) => {
+    shutdown(code).catch(() => {});
+    // shutdown() exits by itself after 1.5s; this is the backstop if it stalls.
+    setTimeout(() => process.exit(code), 5000);
+};
 
 process.on('SIGTERM', shutdown);
 process.on('SIGINT', shutdown);

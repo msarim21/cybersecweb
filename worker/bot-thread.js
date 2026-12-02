@@ -121,6 +121,23 @@ function spawnChild(opts = {}) {
 
         if (_shuttingDown || opts.noRestart) return;
 
+        // Exit 77 = SCHEDULED memory restart (keepalive). This is a PLANNED
+        // restart, not a no-session stop: respawn like a crash. Previously
+        // the child exited 0 here and the code===0 branch below treated it
+        // as "manually stopped" and never respawned — the bot died at every
+        // 4h/6h restart (15:11 PKT on 2026-12-02) and stayed dead until a
+        // manual redeploy. 77 is NOT counted toward the crash-restart limit:
+        // it fires once per 4-6h by design, not in a crash loop.
+        if (code === 77) {
+            _totalRestarts++;
+            slot.setRestarts(_totalRestarts);
+            send('scheduledRestart', { delayMs: BASE_RESTART_DELAY_MS, attempt: _totalRestarts, exitCode: code });
+            setTimeout(() => {
+                if (!_shuttingDown) spawnChild();
+            }, BASE_RESTART_DELAY_MS);
+            return;
+        }
+
         // ✅ FIX: code=0 = intentional clean exit (no session, bot stopped, or manual disconnect)
         // Do NOT restart — Supervisor syncBots() will re-evaluate. Restarting here causes
         // an infinite tight loop: no-session → exit(0) → restart → no-session → exit(0) → ...
