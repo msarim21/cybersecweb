@@ -28,6 +28,7 @@ function resetGlobals() {
     global._viewOnceHandledIds = undefined;
     global._viewOnceNoticeIds = undefined;
     global._viewOnceCaptureInflight = undefined;
+    global._viewOnceStubIds = undefined;
 }
 
 // A fake Baileys downloader: returns the given bytes as one async-iterable chunk.
@@ -659,6 +660,37 @@ console.log('\n=== View-once capture / reply tests ===\n');
         assert.ok(texts[0].p.text.includes('media key'), 'notice must name the missing-key cause');
         assert.deepStrictEqual(reacts(sent), ['⏳', '❌']);
         assert.strictEqual(replies.length, 0, 'no chat spam — the notice lives in the bot DM');
+    });
+
+    await ok('.vv replying to a view-once STUB (empty quoted proto) is recognised as view-once, not "Only images..."', async () => {
+        resetGlobals();
+        // pair.js records the stub id at arrival time; the quoted proto is empty.
+        vo.recordViewOnceStub('STUB9');
+        const { ctx, sent, replies } = saveCtx({
+            command: 'vv', dest: 'chat', withCaption: true, workingReact: '⏳', successReact: '✅',
+            m: { key: { id: 'S-STUB' }, chat: CHAT, sender: '923001112222@s.whatsapp.net',
+                quoted: { id: 'STUB9', sender: '923001112222@s.whatsapp.net' },
+                msg: { contextInfo: { stanzaId: 'STUB9', quotedMessage: {} } } }
+        });
+        const r = await vo.handleSaveCommand(ctx);
+        assert.strictEqual(r.reason, 'no-keys');
+        assert.ok(!replies.some(t => t.includes('Only images')), 'stub must not fall through to the regular-media reply');
+        const texts = sent.filter(s => s.p.text);
+        assert.ok(texts.some(s => s.p.text.includes('media key')), 'blocked notice must name the missing-key cause');
+    });
+
+    await ok('.vv in the same chat also shows the blocked reason in that chat, not just the bot DM', async () => {
+        resetGlobals();
+        const { ctx, sent, replies } = saveCtx({
+            command: 'vv', dest: 'chat', withCaption: true, workingReact: '⏳', successReact: '✅',
+            m: { key: { id: 'S-CHAT' }, chat: CHAT, sender: '923001112222@s.whatsapp.net',
+                quoted: { id: 'MISS8B', sender: '923001112222@s.whatsapp.net' },
+                msg: { contextInfo: { stanzaId: 'MISS8B', quotedMessage: { imageMessage: { mimetype: 'image/jpeg' } } } } }
+        });
+        const r = await vo.handleSaveCommand(ctx);
+        assert.strictEqual(r.reason, 'no-keys');
+        assert.ok(replies.some(t => t.includes('One-time photo save nahi ho sakti')), 'chat must get the blocked reason, not just a ❌ react');
+        assert.deepStrictEqual(reacts(sent), ['⏳', '❌']);
     });
 
     await ok('.vv2 silent mode delivers with no reactions and no text', async () => {

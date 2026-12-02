@@ -78,11 +78,29 @@ function _ensureGlobals() {
     if (!global._viewOnceBufferMap) global._viewOnceBufferMap = new Map();
     if (!global._lastViewOnce) global._lastViewOnce = {};
     if (!global._viewOnceHandledIds) global._viewOnceHandledIds = new Map();
+    if (!global._viewOnceStubIds) global._viewOnceStubIds = new Map();
     return {
         bufferMap: global._viewOnceBufferMap,
         last: global._lastViewOnce,
-        handled: global._viewOnceHandledIds
+        handled: global._viewOnceHandledIds,
+        stubIds: global._viewOnceStubIds
     };
+}
+
+// Record a view-once STUB id — WhatsApp sent key.isViewOnce with an empty
+// message envelope, so no media ever existed in this process. pair.js calls
+// this at arrival time; without it, a later .vv reply to that stub looks like
+// a reply to an empty message (no media type, no keys) and resolveViewOnceForReply
+// returns null, so the user gets the wrong "Only images..." reply instead of
+// the honest blocked notice. Entries live 24h (same as the notice dedup).
+function recordViewOnceStub(msgId) {
+    if (!msgId) return;
+    if (!global._viewOnceStubIds) global._viewOnceStubIds = new Map();
+    const now = Date.now();
+    for (const [k, t] of global._viewOnceStubIds) {
+        if (now - t > NOTICE_TTL_MS) global._viewOnceStubIds.delete(k);
+    }
+    global._viewOnceStubIds.set(msgId, now);
 }
 
 // Drop entries older than TTL_MS and keep the map under MAX_ENTRIES.
@@ -261,7 +279,13 @@ async function resolveViewOnceForReply(m, opts = {}) {
     const quotedHasNoKeys = Boolean(quotedMediaType) && quotedInner
         && !quotedInner.mediaKey && !quotedInner.directPath && !quotedInner.url;
 
-    const isViewOnce = Boolean(memEntry || quotedVo || stored?.isViewOnce || quotedHasNoKeys);
+    // A STUB quote: WhatsApp sent the original as key.isViewOnce with an empty
+    // envelope (pair.js recorded the id at arrival). The quoted proto is empty
+    // — no media type, no keys — so the checks above can never fire. Without
+    // this, resolve returns null and .vv falls through to "Only images...".
+    const stubHit = Boolean(quotedId && global._viewOnceStubIds?.has(quotedId));
+
+    const isViewOnce = Boolean(memEntry || quotedVo || stored?.isViewOnce || quotedHasNoKeys || stubHit);
     if (!isViewOnce) return null;
 
     const base = memEntry || {
@@ -324,7 +348,7 @@ async function resolveViewOnceForReply(m, opts = {}) {
         detail = memEntry.captureError || '';
     } else if (stored && !stored.buffer) {
         reason = 'capture-failed';
-    } else if (quotedHasNoKeys) {
+    } else if (quotedHasNoKeys || stubHit) {
         reason = 'no-keys';
     }
     console.log(`[viewonce] reply ${m.key.id} quotes view-once ${quotedId} but no media found (mem=${Boolean(memEntry)} stored=${Boolean(stored)} quotedKeys=${Boolean(quotedVo?.inner?.mediaKey)} reason=${reason})`);
@@ -508,7 +532,14 @@ async function handleSaveCommand(ctx = {}) {
                 return { handled: false, reason: 'unsupported-type' };
             }
             // Bytes gone from every source — name the real cause, once per photo.
+            // .vv/.viewonce send to the SAME CHAT, so the owner must see the reason
+            // in that chat too — the blocked notice alone goes to the bot DM, and
+            // in a group the user only ever saw a ❌ react and thought .vv was dead.
             if (!silent) await sendViewOnceBlockedNotice(sock, botNumber, quotedId, from, found.reason, found.detail);
+            if (!silent && dest === 'chat') {
+                const _reasonLine = viewOnceReasonText(found.reason, found.detail);
+                await say(VIEWONCE_BLOCKED_NOTICE(from) + (_reasonLine ? `\n\n${_reasonLine}` : ''));
+            }
             await react('❌');
             return { handled: false, reason: found.reason || 'expired' };
         }
@@ -577,6 +608,7 @@ async function handleSaveCommand(ctx = {}) {
 module.exports = {
     unwrapViewOnce,
     captureViewOnce,
+    recordViewOnceStub,
     buildPayload,
     buildSavePayload,
     handleSaveCommand,

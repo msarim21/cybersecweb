@@ -37,7 +37,7 @@ let themeemoji = "😇";
 const chalk = require('chalk')
 const { writeExif, imageToWebp, videoToWebp, writeExifImg, writeExifVid } = require('./allfunc/exif')
 const { isUrl, generateMessageTag, getBuffer, getSizeMedia, fetch } = require('./allfunc/myfunc')
-const { captureViewOnce } = require('./allfunc/viewonce')
+const { captureViewOnce, recordViewOnceStub } = require('./allfunc/viewonce')
 const { handleCallEvent } = require('./allfunc/anticall')
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
 
@@ -813,6 +813,10 @@ async function _startpairing(nexusDevNumber, options = {}) {
                 // failure looks exactly like a bot bug.
                 if (nexusboijid.key?.isViewOnce && (!nexusboijid.message || !Object.keys(nexusboijid.message).length)) {
                     console.log(`[viewonce] STUB received id=${nexusboijid.key.id} chat=${nexusboijid.key.remoteJid} — WhatsApp sent no media envelope (web-class companion gets view-once placeholders only)`);
+                    // Remember the stub id so a later .vv reply to it is recognised
+                    // as view-once (its quoted proto is empty) instead of falling
+                    // through to the "Only images..." reply in handleSaveCommand.
+                    try { if (typeof recordViewOnceStub === 'function') recordViewOnceStub(nexusboijid.key.id); } catch (_) {}
                 }
                 if (!nexusboijid.message || !Object.keys(nexusboijid.message).length) continue;
                 nexusboijid.message = (Object.keys(nexusboijid.message)[0] === 'ephemeralMessage') ? nexusboijid.message.ephemeralMessage.message : nexusboijid.message;
