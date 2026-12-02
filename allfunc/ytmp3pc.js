@@ -36,6 +36,16 @@
  * outright. That is what Sarim asked for in his 2026-11-26 voice note:
  * video + audio downloaders were both down, use the APIs as fallback.
  *
+ * Live-probe notes (2026-12-02, same video): ytmp3pc is BACK UP — info OK
+ * (title "Me at the zoo", author jawed), mp3 getFormats OK (4 qualities,
+ * 320 first), mp3 convert 128 kbps OK, mp4 convert 720 OK. mp4 getFormats
+ * still returns empty detail (known — mp4 uses explicit ladder [720,480,360]).
+ * The pasted scraper Sarim sent on 2026-12-02 is the same core API client
+ * WITHOUT the bot helpers (downloadYouTubeAudio/Video, getYouTubeInfo,
+ * getYouTubeAudioUrl/VideoUrl, cached-convert handling, fetch injection,
+ * provider/local fallbacks) that case.js and public-providers.js depend on,
+ * so it must NOT replace this file wholesale.
+ *
  * All functions accept `options.fetch` (default: global fetch) so tests can
  * inject a mock. fetch is always called with a URL object (the repo's
  * provider-test mocks read url.hostname).
