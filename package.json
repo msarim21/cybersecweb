@@ -4,7 +4,7 @@
   "description": "CYBERSECPRO \u2014 WhatsApp Multi-Session Enterprise Bot with Web Dashboard",
   "main": "index.js",
   "scripts": {
-    "start": "node --max-old-space-size=${NODE_HEAP_MB:-384} server/index.js",
+    "start": "node --max-old-space-size=${NODE_HEAP_MB:-768} server/index.js",
     "start:web": "node server/index.js",
     "dev": "nodemon server/index.js",
     "bot": "node bot.js",

@@ -7,7 +7,13 @@ ENV NODE_ENV=production \
     NPM_CONFIG_AUDIT=false \
     WHATSAPP_HOST_DYNO=web \
     WEB_API_ONLY=0 \
-    BOT_ISOLATION=1
+    BOT_ISOLATION=1 \
+    NODE_HEAP_MB=768 \
+    DYNO_TOTAL_RAM_MB=2048 \
+    BOT_CHILD_HEAP_MB=96 \
+    MAX_CONCURRENT_BOTS=3 \
+    BOT_TURBO_ROTATION=0 \
+    BOT_RESTART_HOURS=6
 
 # ffmpeg: stickers/audio/video commands · python3: yt-dlp helper · git: some npm deps
 RUN apt-get update \
@@ -33,4 +39,4 @@ COPY . .
 RUN npm run build --prefix client && rm -rf client/node_modules
 
 EXPOSE 3001
-CMD ["sh", "-c", "node --max-old-space-size=${NODE_HEAP_MB:-384} server/index.js"]
+CMD ["sh", "-c", "node --max-old-space-size=${NODE_HEAP_MB:-768} server/index.js"]

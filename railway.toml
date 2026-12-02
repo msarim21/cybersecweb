@@ -5,7 +5,10 @@ dockerfilePath = "Dockerfile"
 
 [deploy]
 healthcheckPath = "/api/ping"
-healthcheckTimeout = 120
+healthcheckTimeout = 300
 restartPolicyType = "ALWAYS"
 # Only ONE replica: two processes would open the same WhatsApp session (440 conflict)
 numReplicas = 1
+# Railway fix: give the app 5 min to flush WhatsApp sessions and reconnect
+# after a restart. The previous 120s timeout killed the container mid-flush,
+# which looked like a crash 2-3h after deploy.

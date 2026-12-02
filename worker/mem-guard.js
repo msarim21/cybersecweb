@@ -56,10 +56,18 @@ function getMemPressurePct() {
 /**
  * Returns the dyno RAM ceiling in MB.
  * Set DYNO_TOTAL_RAM_MB in Heroku config vars to match your dyno size.
- * Defaults to 512 (Heroku Eco / Basic dyno).
+ * Railway fix (Dec 2026): Railway is NOT a 512 MB Heroku Eco dyno.
+ * /proc/meminfo and os.totalmem() report the HOST on Railway, so the
+ * old 512 MB default made the guard think RAM was full after 1-2 bots
+ * and forced constant LRU rotation every 30s. On Railway default to
+ * 2048 MB unless an explicit limit is set.
  */
 function getDynoLimitMB() {
-    return Number(process.env.DYNO_TOTAL_RAM_MB) || 512;
+    const explicit = Number(process.env.RAILWAY_MEMORY_LIMIT_MB)
+        || Number(process.env.DYNO_TOTAL_RAM_MB);
+    if (Number.isFinite(explicit) && explicit > 0) return explicit;
+    if (process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_SERVICE_NAME) return 2048;
+    return 512;
 }
 
 /**

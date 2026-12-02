@@ -111,21 +111,34 @@ function _supervisorActive() {
   try { return require('./supervisor').isSupervisorActive(); } catch (_) { return false; }
 }
 
+// Railway fix (Dec 2026): Railway runs website + WhatsApp supervisor in ONE
+// container. A whole-process exit here kills both at once — that is the
+// "2-3h ke baad crash". Only allow it when the admin explicitly opts in
+// with BOT_FORCE_FULL_RESTART=1. Otherwise bot children self-restart.
+function _isRailway() {
+  return Boolean(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_SERVICE_NAME || process.env.RAILWAY_PUBLIC_DOMAIN);
+}
+
+function _forceFullRestart() {
+  return process.env.BOT_FORCE_FULL_RESTART === '1';
+}
+
 function _armTimer(ms, hours, opts) {
   _restartTimer = setTimeout(async () => {
     if (typeof opts.onRestart === 'function') {
       try { await opts.onRestart(); } catch (_) {}
     }
-    // ── Railway fix (26 Nov 2026) ──────────────────────────────────────
+    // ── Railway fix (26 Nov 2026, hardened Dec 2026) ───────────────────
     // In supervisor/isolated mode the parent process ALSO hosts the Express
     // website. A whole-process exit here kills the website + every bot at
     // once — that is the "3–4h ke baad sab crash" the owner reported.
     // Each bot child already self-restarts every BOT_RESTART_HOURS via
     // keepalive's scheduleBotMemoryRestart (~10s respawn, website untouched),
-    // so the parent must stay up. Skip the exit and re-arm the timer; an
-    // explicit BOT_RESTART_HOURS env var still forces the old behaviour.
-    if (_supervisorActive() && !_explicitRestartHours()) {
-      console.log(chalk.yellow('[AutoRestarter] ⏭️  Supervisor mode — skipping whole-process restart (bot children self-restart; website stays up). Re-arming timer.'));
+    // so the parent must stay up. Skip the exit and re-arm the timer; on
+    // Railway this skip applies even when BOT_RESTART_HOURS is set, unless
+    // BOT_FORCE_FULL_RESTART=1 explicitly opts in.
+    if ((_supervisorActive() || _isRailway()) && !_forceFullRestart()) {
+      console.log(chalk.yellow('[AutoRestarter] ⏭️  Supervisor/Railway mode — skipping whole-process restart (bot children self-restart; website stays up). Re-arming timer.'));
       _armTimer(ms, hours, opts);
       return;
     }
@@ -149,13 +162,18 @@ function startAutoRestarter(opts = {}) {
   global._autoRestarterScheduled = true;
 
   const configuredHours = Number(process.env.BOT_RESTART_HOURS);
+  // BOT_RESTART_HOURS=0 means disabled — do not fall back to 4h.
+  if (configuredHours === 0 && !(Number.isFinite(opts.hours) && opts.hours > 0)) {
+    console.log(chalk.gray('[AutoRestarter] ⏰ Disabled (BOT_RESTART_HOURS=0) — no whole-process restart timer'));
+    return;
+  }
   const hours = Number.isFinite(opts.hours) && opts.hours > 0
     ? opts.hours
     : (Number.isFinite(configuredHours) && configuredHours > 0 ? configuredHours : 4);
   const ms = hours * 60 * 60 * 1000;
 
-  if (_supervisorActive() && !_explicitRestartHours()) {
-    console.log(chalk.gray(`[AutoRestarter] ⏰ Timer armed (every ${hours}h) — supervisor mode: whole-process restarts SKIPPED, bot children self-restart instead`));
+  if ((_supervisorActive() || _isRailway()) && !_forceFullRestart()) {
+    console.log(chalk.gray(`[AutoRestarter] ⏰ Timer armed (every ${hours}h) — supervisor/Railway mode: whole-process restarts SKIPPED, bot children self-restart instead`));
   } else {
     console.log(chalk.gray(`[AutoRestarter] ⏰ Scheduled restart every ${hours} hours`));
   }

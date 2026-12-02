@@ -414,11 +414,16 @@ function getBotRestartHours() {
 }
 
 // ── Per-bot child restart (supervisor mode — web dyno stays up) ─────────────
+// Railway fix: stagger restarts with 0-30 min random jitter. Without this,
+// every bot child spawned at boot restarts at the same moment after 4-6h,
+// spiking CPU/RAM and looking like a whole-app crash.
 function scheduleBotMemoryRestart(intervalMs) {
     const ms = Number(intervalMs) || 0;
     if (ms <= 0) return;
+    const jitterMs = Math.floor(Math.random() * 30 * 60 * 1000);
+    const msWithJitter = ms + jitterMs;
 
-    const restartAt = Date.now() + ms;
+    const restartAt = Date.now() + msWithJitter;
     const nextStr = new Date(restartAt).toLocaleTimeString('en-PK', {
         hour: '2-digit', minute: '2-digit', hour12: true,
     });
@@ -440,7 +445,7 @@ function scheduleBotMemoryRestart(intervalMs) {
         } catch (_) {
             process.exit(0);
         }
-    }, ms);
+    }, msWithJitter);
 
     const hoursLabel = Number.isInteger(ms / 3600000)
         ? String(ms / 3600000)
