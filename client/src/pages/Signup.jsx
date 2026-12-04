@@ -7,20 +7,13 @@ import { useAuth } from '../contexts/AuthContext';
 
 const LOGO = '/cybersecpro_hero.jpeg';
 
-const BoltIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}
-    strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
-    <path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5L13 2z" />
-  </svg>
-);
-
-const RocketIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}
-    strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
-    <path d="M12 15c5.5-2.5 7-8.5 7-12-3.5 0-9.5 1.5-12 7l-2 5 5-2 2 2z" />
-    <path d="M9 12l-4 1 3 3" />
-    <circle cx="14.5" cy="9.5" r="1.6" />
-  </svg>
+const AmbientBg = () => (
+  <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+    <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[500px] rounded-full opacity-30"
+      style={{ background: 'radial-gradient(ellipse, rgba(139,92,246,0.12) 0%, transparent 70%)', filter: 'blur(60px)' }} />
+    <div className="absolute bottom-0 left-0 w-[400px] h-[400px] rounded-full opacity-20"
+      style={{ background: 'radial-gradient(circle, rgba(99,102,241,0.1) 0%, transparent 70%)', filter: 'blur(50px)' }} />
+  </div>
 );
 
 const PasswordStrength = ({ password }) => {
@@ -40,7 +33,7 @@ const PasswordStrength = ({ password }) => {
     <div className="mt-2">
       <div className="flex gap-1">
         {[1,2,3,4].map(i => (
-          <div key={i} className="h-1 flex-1 rounded-full" style={{ background: i <= strength ? colors[strength] : '#e2e8f0', transition: 'all 0.3s' }} />
+          <div key={i} className="h-1 flex-1 rounded-full" style={{ background: i <= strength ? colors[strength] : 'rgba(255,255,255,0.08)', transition: 'all 0.3s' }} />
         ))}
       </div>
       <span className="text-xs mt-1.5 block font-medium" style={{ color: colors[strength] }}>{labels[strength]}</span>
@@ -97,104 +90,106 @@ export default function Signup() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center relative overflow-hidden px-4 py-10">
-      <div className="absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-cyan-50 to-transparent pointer-events-none" />
+    <div className="min-h-screen auth-bg flex items-center justify-center relative overflow-hidden py-8">
+      <AmbientBg />
+      <div className="fixed inset-0 cyber-grid opacity-40 pointer-events-none z-0" />
 
       <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: 'easeOut' }}
-        className="relative z-10 w-full max-w-md">
+        className="relative z-10 w-full max-w-md mx-4">
 
         <div className="text-center mb-8">
           <img src={LOGO} alt="CYBERSECPRO"
-            className="w-14 h-14 object-contain rounded-2xl mx-auto mb-5 ring-1 ring-slate-200 shadow-sm bg-white" />
-          <h1 className="font-display font-bold text-2xl text-slate-900 tracking-tight">Create your account</h1>
-          <p className="text-sm text-slate-500 mt-2">Get started with CYBERSECPRO for free</p>
+            className="w-14 h-14 object-contain rounded-xl mx-auto mb-5 ring-1 ring-white/10 shadow-premium" />
+          <h1 className="font-display font-bold text-2xl text-white tracking-tight">Create your account</h1>
+          <p className="text-sm text-slate-400 mt-2">Get started with CYBERSECPRO for free</p>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-xl shadow-slate-900/5 p-6 sm:p-8">
+        <div className="glass-purple rounded-2xl p-8">
           <div className="mb-6 flex items-center gap-2">
-            <div className="w-2 h-2 rounded-full bg-cyan-600" />
+            <div className="w-2 h-2 rounded-full bg-violet-500" />
             <span className="text-xs font-medium text-slate-500 uppercase tracking-wide">New operator registration</span>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="text-sm font-medium text-slate-700 block mb-2">Username</label>
+              <label className="text-sm font-medium text-slate-300 block mb-2">Username</label>
               <input name="username" type="text" value={formData.username} onChange={handleChange}
-                className="input-light" placeholder="operator_name" />
+                className="input-neon" placeholder="operator_name" />
             </div>
             <div>
-              <label className="text-sm font-medium text-slate-700 block mb-2">Email address</label>
+              <label className="text-sm font-medium text-slate-300 block mb-2">Email address</label>
               <input name="email" type="email" value={formData.email} onChange={handleChange}
-                className="input-light" placeholder="operator@cybersec.pro" />
+                className="input-neon" placeholder="operator@cybersec.pro" />
             </div>
             <div>
-              <label className="text-sm font-medium text-slate-700 block mb-2">Password</label>
+              <label className="text-sm font-medium text-slate-300 block mb-2">Password</label>
               <div className="relative">
                 <input name="password" type={showPass ? 'text' : 'password'} value={formData.password} onChange={handleChange}
-                  className="input-light pr-16" placeholder="••••••••" />
+                  className="input-neon pr-16" placeholder="••••••••" />
                 <button type="button" onClick={() => setShowPass(p => !p)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-600 transition-colors text-xs font-medium">
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-violet-400 transition-colors text-xs font-medium">
                   {showPass ? 'Hide' : 'Show'}
                 </button>
               </div>
               <PasswordStrength password={formData.password} />
             </div>
             <div>
-              <label className="text-sm font-medium text-slate-700 block mb-2">Confirm password</label>
+              <label className="text-sm font-medium text-slate-300 block mb-2">Confirm password</label>
               <input name="confirmPassword" type="password" value={formData.confirmPassword} onChange={handleChange}
-                className="input-light" placeholder="••••••••"
-                style={{ borderColor: formData.confirmPassword && formData.password !== formData.confirmPassword ? 'rgba(239,68,68,0.6)' : undefined }} />
+                className="input-neon" placeholder="••••••••"
+                style={{ borderColor: formData.confirmPassword && formData.password !== formData.confirmPassword ? 'rgba(239,68,68,0.5)' : undefined }} />
               {formData.confirmPassword && formData.password !== formData.confirmPassword && (
-                <span className="text-xs text-red-500 mt-1.5 block font-medium">Passwords do not match</span>
+                <span className="text-xs text-red-400 mt-1.5 block font-medium">Passwords do not match</span>
               )}
             </div>
 
             <motion.button type="submit" disabled={loading} whileHover={{ scale: loading ? 1 : 1.01 }} whileTap={{ scale: loading ? 1 : 0.99 }}
-              className="btn-light-primary w-full py-3.5 font-display text-sm font-semibold mt-2">
+              className="w-full py-3.5 rounded-xl font-display text-sm font-semibold text-white mt-2 transition-all"
+              style={{ background: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)', boxShadow: '0 4px 16px rgba(139,92,246,0.35)' }}>
               {loading ? (
                 <span className="flex items-center justify-center gap-3">
-                  <div className="spinner-light" />
+                  <div className="cyber-spinner w-5 h-5" style={{ borderTopColor: '#fff' }} />
                   Creating account...
                 </span>
               ) : 'Create account'}
             </motion.button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-slate-100 text-center">
+          <div className="mt-6 pt-5 border-t border-white/8 text-center">
             <p className="text-sm text-slate-500">
               Already registered?{' '}
-              <Link to="/login" className="text-cyan-700 hover:text-cyan-800 font-medium transition-colors">Sign in</Link>
+              <Link to="/login" className="text-violet-400 hover:text-violet-300 font-medium transition-colors">Sign in</Link>
             </p>
           </div>
         </div>
 
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
-          className="mt-5 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          className="mt-5 glass-purple rounded-2xl overflow-hidden">
 
-          <div className="px-6 py-4 border-b border-slate-100">
+          <div className="px-6 py-4 border-b border-white/8">
             <div className="text-xs font-medium text-slate-500 mb-1 uppercase tracking-wide">Want more power?</div>
-            <h2 className="font-display font-semibold text-sm text-slate-900">Upgrade to Pro or Enterprise</h2>
+            <h2 className="font-display font-semibold text-sm text-violet-300">Upgrade to Pro or Enterprise</h2>
           </div>
 
           <div className="grid grid-cols-2 gap-0">
-            <div className="p-4 border-r border-slate-100">
-              <BoltIcon className="w-6 h-6 text-cyan-600 mb-2" />
-              <div className="font-display text-xs font-bold text-cyan-700 mb-2">PRO</div>
+            <div className="p-4 border-r border-white/8">
+              <div className="text-2xl mb-2">⚡</div>
+              <div className="font-display text-xs font-bold text-violet-400 mb-2">PRO</div>
               <ul className="space-y-1.5 mb-3">
                 {['5 WhatsApp Numbers', 'All bot features', 'Priority support', 'No trial limit'].map(f => (
-                  <li key={f} className="text-[11px] text-slate-600 flex items-center gap-1.5">
-                    <span className="text-cyan-600">›</span> {f}
+                  <li key={f} className="text-[11px] text-slate-400 flex items-center gap-1.5">
+                    <span className="text-violet-400">›</span> {f}
                   </li>
                 ))}
               </ul>
             </div>
             <div className="p-4">
-              <RocketIcon className="w-6 h-6 text-cyan-600 mb-2" />
-              <div className="font-display text-xs font-bold text-cyan-700 mb-2">ENTERPRISE</div>
+              <div className="text-2xl mb-2">🚀</div>
+              <div className="font-display text-xs font-bold text-purple-400 mb-2">ENTERPRISE</div>
               <ul className="space-y-1.5 mb-3">
                 {['Unlimited Numbers', 'All Pro features', 'Custom config', 'VIP support'].map(f => (
-                  <li key={f} className="text-[11px] text-slate-600 flex items-center gap-1.5">
-                    <span className="text-cyan-600">›</span> {f}
+                  <li key={f} className="text-[11px] text-slate-400 flex items-center gap-1.5">
+                    <span className="text-purple-400">›</span> {f}
                   </li>
                 ))}
               </ul>
@@ -217,12 +212,12 @@ export default function Signup() {
               </svg>
               Contact admin on WhatsApp
             </a>
-            <p className="text-[10px] text-slate-400 text-center mt-2">Message automatically ready: "I want to buy access of website plz share details"</p>
+            <p className="text-[10px] text-slate-600 text-center mt-2">Message automatically ready: "I want to buy access of website plz share details"</p>
           </div>
         </motion.div>
 
         <div className="text-center mt-5">
-          <Link to="/" className="text-sm text-slate-500 hover:text-cyan-700 transition-colors">← Back to home</Link>
+          <Link to="/" className="text-sm text-slate-500 hover:text-violet-400 transition-colors">← Back to home</Link>
         </div>
       </motion.div>
     </div>
