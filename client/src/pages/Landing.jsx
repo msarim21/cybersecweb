@@ -6,98 +6,115 @@ const HERO_IMG = '/cybersecpro_hero.jpeg';
 const CONTACT = '+8615507967005';
 const INSTAGRAM = 'https://www.instagram.com/cyber_sec_pro';
 
-const MatrixRain = () => {
-  const canvasRef = useRef(null);
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-    const chars = '01アイウエオカキクケコCSP<>{}[]|=+*/\\CYBERSEC';
-    const fontSize = 13;
-    const cols = Math.floor(canvas.width / fontSize);
-    const drops = Array(cols).fill(1);
-    const colors = ['rgba(99,102,241,0.08)', 'rgba(139,92,246,0.06)', 'rgba(16,185,129,0.06)'];
-    let frameCount = 0;
-    const draw = () => {
-      frameCount++;
-      if (frameCount % 2 !== 0) return; // skip every other frame for performance
-      ctx.fillStyle = 'rgba(9,9,11,0.04)';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      drops.forEach((y, i) => {
-        ctx.fillStyle = colors[i % colors.length];
-        ctx.font = `${fontSize}px JetBrains Mono`;
-        const char = chars[Math.floor(Math.random() * chars.length)];
-        ctx.fillText(char, i * fontSize, y * fontSize);
-        if (y * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
-        drops[i]++;
-      });
-    };
-    const interval = setInterval(draw, 80);
-    const onResize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
-    window.addEventListener('resize', onResize);
-    return () => { clearInterval(interval); window.removeEventListener('resize', onResize); };
-  }, []);
-  return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-0 opacity-25" style={{ willChange: 'opacity' }} />;
+/* ── Inline SVG icons (no emoji) ── */
+const ICONS = {
+  phone: (
+    <>
+      <rect x="7" y="2" width="10" height="20" rx="2.5" />
+      <path d="M11 18.5h2" />
+    </>
+  ),
+  shield: (
+    <>
+      <path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z" />
+      <path d="M9 12l2 2 4-4" />
+    </>
+  ),
+  chart: (
+    <>
+      <path d="M3 3v18h18" />
+      <path d="M7 15l4-5 3 3 5-7" />
+    </>
+  ),
+  sparkles: (
+    <>
+      <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+      <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
+    </>
+  ),
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18" />
+      <path d="M12 3c2.5 2.6 3.9 5.7 3.9 9s-1.4 6.4-3.9 9c-2.5-2.6-3.9-5.7-3.9-9S9.5 5.6 12 3z" />
+    </>
+  ),
+  bolt: (
+    <path d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5L13 2z" />
+  ),
+  check: (
+    <path d="M5 12.5l4.5 4.5L20 6.5" />
+  ),
+  chat: (
+    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+  ),
+  music: (
+    <>
+      <path d="M9 18V5l12-2v13" />
+      <circle cx="6" cy="18" r="3" />
+      <circle cx="18" cy="16" r="3" />
+    </>
+  ),
+  eye: (
+    <>
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  image: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="2.5" />
+      <circle cx="8.5" cy="8.5" r="1.5" />
+      <path d="M21 15l-5-5L5 21" />
+    </>
+  ),
+  download: (
+    <>
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <path d="M7 10l5 5 5-5" />
+      <path d="M12 15V3" />
+    </>
+  ),
+  grid: (
+    <>
+      <rect x="3" y="3" width="7" height="7" rx="1.5" />
+      <rect x="14" y="3" width="7" height="7" rx="1.5" />
+      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+      <rect x="14" y="14" width="7" height="7" rx="1.5" />
+    </>
+  ),
+  arrowRight: (
+    <>
+      <path d="M5 12h14" />
+      <path d="M13 6l6 6-6 6" />
+    </>
+  ),
 };
 
-const GlitchText = ({ children, className, style }) => {
-  const [glitch, setGlitch] = useState(false);
-  useEffect(() => {
-    const t = setInterval(() => {
-      setGlitch(true);
-      setTimeout(() => setGlitch(false), 150);
-    }, 3000 + Math.random() * 2000);
-    return () => clearInterval(t);
-  }, []);
-  return (
-    <span className={className} style={{ ...style, position: 'relative', display: 'inline-block' }}>
-      {children}
-      {glitch && (
-        <>
-          <span style={{ position: 'absolute', top: 0, left: 2, color: '#ff00ff', clipPath: 'inset(20% 0 60% 0)', opacity: 0.8 }}>{children}</span>
-          <span style={{ position: 'absolute', top: 0, left: -2, color: '#00f5ff', clipPath: 'inset(60% 0 10% 0)', opacity: 0.8 }}>{children}</span>
-        </>
-      )}
-    </span>
-  );
-};
-
-const FloatingOrb = ({ size, x, y, color, delay }) => (
-  <motion.div
-    className="absolute rounded-full pointer-events-none"
-    style={{ width: size, height: size, left: x, top: y, background: `radial-gradient(circle, ${color}40 0%, transparent 70%)`, filter: `blur(${size / 2.5}px)` }}
-    animate={{ y: [0, -40, 0], opacity: [0.4, 1, 0.4], scale: [1, 1.1, 1] }}
-    transition={{ duration: 7, repeat: Infinity, delay, ease: 'easeInOut' }}
-  />
+const SvgIcon = ({ name, className }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}
+    strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+    {ICONS[name]}
+  </svg>
 );
 
-const HUDRing = ({ size, color, duration, reverse, dashed }) => (
-  <motion.div
-    className="absolute rounded-full"
-    style={{
-      width: size, height: size,
-      left: '50%', top: '50%',
-      marginLeft: -size / 2, marginTop: -size / 2,
-      border: dashed ? `1px dashed ${color}50` : `1px solid ${color}70`,
-      boxShadow: `0 0 30px ${color}35, inset 0 0 30px ${color}20`
-    }}
-    animate={{ rotate: reverse ? -360 : 360 }}
-    transition={{ duration, repeat: Infinity, ease: 'linear' }}
-  />
+const StarIcon = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+    <path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8L12 2z" />
+  </svg>
 );
 
-const ScanLine = () => (
-  <motion.div
-    className="fixed inset-x-0 pointer-events-none z-0"
-    style={{ height: 2, background: 'linear-gradient(90deg, transparent, rgba(0,245,255,0.4), transparent)' }}
-    animate={{ top: ['-2px', '100vh'] }}
-    transition={{ duration: 6, repeat: Infinity, ease: 'linear', repeatDelay: 3 }}
-  />
+const InstagramIcon = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}
+    strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+    <rect x="2.5" y="2.5" width="19" height="19" rx="5" />
+    <circle cx="12" cy="12" r="4" />
+    <circle cx="17.2" cy="6.8" r="0.6" fill="currentColor" stroke="none" />
+  </svg>
 );
 
-const CounterCard = ({ value, label, prefix = '', suffix = '', color = '#00f5ff' }) => {
+/* Count-up stat card (light) — same count-up behaviour as before */
+const CounterCard = ({ value, label, prefix = '', suffix = '' }) => {
   const [count, setCount] = useState(0);
   const [visible, setVisible] = useState(false);
   const cardRef = useRef(null);
@@ -112,7 +129,7 @@ const CounterCard = ({ value, label, prefix = '', suffix = '', color = '#00f5ff'
   }, []);
   useEffect(() => {
     if (!visible) return;
-    const end = parseInt(value.replace(/\D/g, ''));
+    const end = parseInt(value.replace(/\D/g, ''), 10);
     let start = 0;
     const step = end / 40;
     const t = setInterval(() => {
@@ -122,111 +139,122 @@ const CounterCard = ({ value, label, prefix = '', suffix = '', color = '#00f5ff'
     return () => clearInterval(t);
   }, [value, visible]);
   return (
-    <motion.div ref={cardRef} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-      whileHover={{ scale: 1.05, y: -5 }}
-      className="rounded-2xl text-center p-6 premium-card card-hover"
-      style={{
-        background: `linear-gradient(145deg, ${color}10, rgba(9,9,11,0.9))`,
-        border: `1px solid ${color}25`,
-      }}>
-      <div className="font-display text-2xl sm:text-3xl font-bold mb-1" style={{ color }}>{prefix}{count.toLocaleString()}{suffix}</div>
-      <div className="w-8 h-px mx-auto mb-2 opacity-50" style={{ background: color }} />
-      <div className="text-xs text-slate-500 uppercase tracking-wide font-medium">{label}</div>
+    <motion.div ref={cardRef} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }} className="card-light text-center px-4 py-5 sm:p-6">
+      <div className="font-display text-2xl sm:text-3xl font-bold text-cyan-600 mb-1">
+        {prefix}{count.toLocaleString()}{suffix}
+      </div>
+      <div className="text-[11px] sm:text-xs text-slate-500 uppercase tracking-wide font-medium">{label}</div>
     </motion.div>
   );
 };
 
-const HIGHLIGHT_FEATURES = [
-  { icon: '📱', title: 'Bot Management', desc: 'Link and control WhatsApp numbers from one dashboard' },
-  { icon: '🔒', title: 'Secure Pairing', desc: 'Encrypted pairing codes with session protection' },
-  { icon: '📊', title: 'Real-time Stats', desc: 'Monitor active numbers and usage at a glance' },
+const FEATURES = [
+  { icon: 'phone', title: 'Bot Management', desc: 'Link and control WhatsApp numbers from one dashboard with real-time status updates.' },
+  { icon: 'shield', title: 'Secure Pairing', desc: 'Encrypted pairing codes with session protection and JWT authentication.' },
+  { icon: 'chart', title: 'Real-time Stats', desc: 'Monitor active numbers, usage graphs, and performance insights live.' },
+  { icon: 'sparkles', title: 'AI-Powered Bots', desc: 'Intelligent bot management with automated responses and smart routing.' },
+  { icon: 'globe', title: 'Global Network', desc: 'Distributed infrastructure for ultra-low latency worldwide.' },
+  { icon: 'bolt', title: 'Lightning Fast', desc: 'Instant number linking and management across your entire network.' },
 ];
 
-const HeroLogo3D = () => (
-  <motion.div
-    className="hero-logo-3d-wrap"
-    initial={{ opacity: 0, scale: 0.85, y: 30 }}
-    animate={{ opacity: 1, scale: 1, y: 0 }}
-    transition={{ duration: 0.7, ease: 'easeOut' }}>
-    <div className="hero-logo-3d-glow" />
-    <div className="hero-logo-3d-ring" />
-    <div className="hero-logo-3d">
-      <div className="hero-logo-3d-face">
-        <img src={HERO_IMG} alt="CYBERSECPRO" />
-      </div>
-    </div>
-  </motion.div>
-);
+const CAPABILITIES = [
+  {
+    icon: 'chat', title: 'AI Chat',
+    desc: 'Talk directly to GPT & Gemini inside WhatsApp. Get answers, generate content, solve problems — all without leaving the app.',
+    tag: 'GPT · Gemini · AI Image',
+  },
+  {
+    icon: 'music', title: 'Media Downloader',
+    desc: 'Download MP3 & MP4 from YouTube, TikTok, Spotify and more — instantly, with no third-party apps needed.',
+    tag: 'YouTube · TikTok · Spotify',
+  },
+  {
+    icon: 'eye', title: 'Deleted Message Viewer',
+    desc: 'Never miss a deleted message again. The bot automatically captures and shows you messages before they disappear.',
+    tag: 'Auto capture · Instant notify',
+  },
+  {
+    icon: 'image', title: 'View Once Saver',
+    desc: "WhatsApp's one-time view photos and videos are automatically saved — so you never lose them after a single view.",
+    tag: 'Photos · Videos · Auto save',
+  },
+  {
+    icon: 'download', title: 'Status Downloader',
+    desc: "Reply to anyone's WhatsApp status and the bot instantly downloads the photo or video for you — no extra steps.",
+    tag: 'Photo · Video · One tap',
+  },
+  {
+    icon: 'grid', title: '700+ Features', highlight: true,
+    desc: 'Group management, sticker maker, bug tools, utility commands, auto-replies, anti-spam and hundreds more built-in tools.',
+    tag: 'Group · Tools · Stickers · More',
+  },
+];
 
-const FEATURES = [
-  { icon: '📱', title: 'Bot Management', desc: 'Link and control WhatsApp numbers from one dashboard with real-time status updates.', color: '#22d3ee' },
-  { icon: '🔒', title: 'Secure Pairing', desc: 'Encrypted pairing codes with session protection and JWT authentication.', color: '#06b6d4' },
-  { icon: '📊', title: 'Real-time Stats', desc: 'Monitor active numbers, usage graphs, and performance insights live.', color: '#34d399' },
-  { icon: '🤖', title: 'AI-Powered Bots', desc: 'Intelligent bot management with automated responses and smart routing.', color: '#8b5cf6' },
-  { icon: '🌐', title: 'Global Network', desc: 'Distributed infrastructure for ultra-low latency worldwide.', color: '#a78bfa' },
-  { icon: '⚡', title: 'Lightning Fast', desc: 'Instant number linking and management across your entire network.', color: '#f59e0b' },
+const STEPS = [
+  {
+    n: '1', title: 'Create your account',
+    desc: 'Sign up in under a minute and start with a free 24-hour trial. No credit card needed.',
+  },
+  {
+    n: '2', title: 'Link your number',
+    desc: 'Pair your WhatsApp number with a secure code and your bot session is ready in seconds.',
+  },
+  {
+    n: '3', title: 'Manage everything',
+    desc: 'Control all your numbers, bots and settings from one clean dashboard — from any device.',
+  },
 ];
 
 const PRICING = [
   {
-    plan: 'FREE', color: '#22d3ee',
+    plan: 'FREE',
     price: 'FREE',
     period: '24 hours',
     users: '1 User',
     features: ['1 User Account', 'Basic Dashboard', 'Standard Security', 'Community Support', 'Basic Analytics'],
-    cta: 'Start Free', ctaLink: '/signup', isFree: true
+    cta: 'Start Free', ctaLink: '/signup', isFree: true,
   },
   {
-    plan: 'PRO', color: '#8b5cf6', popular: true,
+    plan: 'PRO', popular: true,
     price: 'Contact',
     period: 'for pricing',
     users: '5 Users',
     features: ['5 User Accounts', 'Advanced Dashboard', 'Enhanced Security', 'Priority Support', 'Full Analytics', 'API Access', 'Custom Bot Names'],
-    cta: 'Contact for PRO', isFree: false
+    cta: 'Contact for PRO', isFree: false,
   },
   {
-    plan: 'ENTERPRISE', color: '#a78bfa',
+    plan: 'ENTERPRISE',
     price: 'Contact',
     period: 'for pricing',
     users: 'Unlimited',
     features: ['Unlimited Users', 'Control Center', 'Military Security', 'Dedicated Support', 'AI Analytics', 'Full API Access', 'White Label', 'SLA Guarantee'],
-    cta: 'Contact for Enterprise', isFree: false
-  }
+    cta: 'Contact for Enterprise', isFree: false,
+  },
 ];
 
 const TESTIMONIALS = [
-  { name: 'Alex_X', role: 'Bot Developer', text: 'CYBERSECPRO transformed how I manage my bot infrastructure. Clean and easy to use.', rating: 5, color: '#22d3ee' },
-  { name: 'CyberNinja', role: 'Tech Lead', text: 'Best SaaS platform I\'ve ever used. The security features are unmatched in every way.', rating: 5, color: '#8b5cf6' },
-  { name: 'NexusOp', role: 'System Admin', text: 'Migrated 50+ numbers seamlessly. The admin panel is a complete game changer for teams.', rating: 5, color: '#a78bfa' },
+  { name: 'Alex_X', initials: 'AX', role: 'Bot Developer', text: 'CYBERSECPRO transformed how I manage my bot infrastructure. Clean and easy to use.', rating: 5 },
+  { name: 'CyberNinja', initials: 'CN', role: 'Tech Lead', text: 'Best SaaS platform I\'ve ever used. The security features are unmatched in every way.', rating: 5 },
+  { name: 'NexusOp', initials: 'NO', role: 'System Admin', text: 'Migrated 50+ numbers seamlessly. The admin panel is a complete game changer for teams.', rating: 5 },
 ];
 
-const ParticleField = () => {
-  const particles = Array.from({ length: 12 }, (_, i) => ({
-    id: i,
-    x: Math.random() * 100,
-    y: Math.random() * 100,
-    size: Math.random() * 3 + 1,
-    color: ['#6366f1', '#8b5cf6', '#a855f7'][Math.floor(Math.random() * 3)],
-    duration: Math.random() * 10 + 6,
-    delay: Math.random() * 5
-  }));
-  return (
-    <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-      {particles.map(p => (
-        <motion.div key={p.id}
-          className="absolute rounded-full"
-          style={{ left: `${p.x}%`, top: `${p.y}%`, width: p.size, height: p.size, background: p.color, boxShadow: `0 0 6px ${p.color}`, willChange: 'transform, opacity' }}
-          animate={{ y: [0, -60, 0], opacity: [0, 0.8, 0], x: [0, Math.random() * 20 - 10, 0] }}
-          transition={{ duration: p.duration, repeat: Infinity, delay: p.delay, ease: 'easeInOut' }}
-        />
-      ))}
-    </div>
-  );
+const NAV_LINKS = [
+  { label: 'Features', href: '#features' },
+  { label: 'How it works', href: '#how-it-works' },
+  { label: 'Pricing', href: '#pricing' },
+  { label: 'Testimonials', href: '#testimonials' },
+];
+
+const fadeUp = {
+  initial: { opacity: 0, y: 24 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true },
+  transition: { duration: 0.5, ease: 'easeOut' },
 };
 
 export default function Landing() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [activeFeature, setActiveFeature] = useState(null);
   const [scrollProgress, setScrollProgress] = useState(0);
   const scrollThrottled = useRef(false);
 
@@ -245,403 +273,269 @@ export default function Landing() {
   }, []);
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[#0f1629]">
-      <div className="hidden md:block"><MatrixRain /></div>
-      <div className="hidden md:block"><ParticleField /></div>
-
-      <div className="hidden md:block">
-        <FloatingOrb size={500} x="0%" y="-5%" color="#22d3ee" delay={0} />
-        <FloatingOrb size={350} x="65%" y="10%" color="#8b5cf6" delay={3} />
-      </div>
-
-      <div className="fixed inset-0 pointer-events-none z-0 cyber-grid opacity-30" />
-
-      <div className="fixed top-0 left-0 h-[3px] z-50 origin-left bg-gradient-to-r from-cyan-400 via-violet-400 to-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.4)]"
+    <div className="min-h-screen bg-white text-slate-900 overflow-x-hidden">
+      {/* Scroll progress */}
+      <div className="fixed top-0 left-0 h-[3px] z-50 bg-cyan-600"
         style={{ width: `${scrollProgress * 100}%`, transition: 'width 0.05s linear' }} />
 
-      {/* Navbar — mobile-friendly like reference */}
-      <motion.nav
-        className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 py-3.5 bg-[#0f1629]/92 backdrop-blur-xl border-b border-white/8"
-        style={{ paddingTop: 'max(0.875rem, env(safe-area-inset-top))' }}>
-        <div className="flex flex-col gap-0.5">
-          <div className="font-display font-bold text-[15px] text-white tracking-tight leading-none">CYBERSECPRO</div>
-          <div className="flex items-center gap-1.5 md:hidden">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]" />
-            <span className="text-[9px] font-semibold text-emerald-400 uppercase tracking-wider">Online</span>
-          </div>
-          <div className="hidden md:flex items-center gap-3">
-            <img src={HERO_IMG} alt="" className="w-8 h-8 object-cover rounded-lg ring-1 ring-white/10" />
-            <span className="text-xs text-slate-500">v4.0 Online</span>
-          </div>
-        </div>
-        <div className="hidden md:flex items-center gap-8">
-          {['Features', 'Pricing', 'Testimonials'].map(item => (
-            <a key={item} href={`#${item.toLowerCase()}`}
-              className="text-sm font-medium text-slate-400 hover:text-white transition-colors">
-              {item}
-            </a>
-          ))}
-        </div>
-        <div className="flex items-center gap-3">
-          <Link to="/login" className="md:hidden">
-            <span className="text-sm font-semibold text-cyan-400 hover:text-cyan-300 transition-colors">Login</span>
-          </Link>
-          <Link to="/login" className="hidden md:block">
-            <button className="btn-outline-cyan text-sm py-2 px-4">Login</button>
-          </Link>
-          <Link to="/signup" className="hidden md:block">
-            <button className="btn-neon-solid text-sm py-2 px-4">Sign up</button>
-          </Link>
-          <button onClick={() => setMenuOpen(p => !p)} className="md:hidden text-xl text-slate-400 hover:text-white ml-1">
-            {menuOpen ? '✕' : '☰'}
-          </button>
-        </div>
-      </motion.nav>
-
-      {/* Mobile Menu */}
-      <AnimatePresence>
-        {menuOpen && (
-          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
-            className="fixed top-[65px] left-0 right-0 z-40 md:hidden px-4 py-4 flex flex-col gap-3 bg-[#0f1629]/95 backdrop-blur-xl border-b border-white/8">
-            {['Features', 'Pricing', 'Testimonials'].map(item => (
-              <a key={item} href={`#${item.toLowerCase()}`} onClick={() => setMenuOpen(false)}
-                className="text-sm font-medium text-slate-300 hover:text-white transition-colors py-2 border-b border-white/5">{item}</a>
-            ))}
-            <Link to="/login" onClick={() => setMenuOpen(false)}>
-              <button className="w-full py-3 rounded-xl text-sm font-medium border border-white/10 text-slate-300">Login</button>
-            </Link>
-            <Link to="/signup" onClick={() => setMenuOpen(false)}>
-              <button className="w-full py-3 rounded-xl text-sm font-semibold btn-neon-solid">Sign up</button>
-            </Link>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ── HERO — mobile-first 3D professional ── */}
-      <section className="relative z-10 mobile-hero-section px-4 overflow-hidden">
-
-        {/* Mobile ambient glow */}
-        <div className="md:hidden absolute top-16 left-1/2 -translate-x-1/2 w-[90vw] h-[45vw] rounded-full pointer-events-none"
-          style={{ background: 'radial-gradient(ellipse, rgba(34,211,238,0.12) 0%, transparent 70%)', filter: 'blur(30px)' }} />
-
-        {/* Desktop-only background logo */}
-        <div className="hidden md:block absolute inset-0 pointer-events-none z-0">
-          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-            <div className="absolute opacity-15 relative" style={{ width: 500, height: 500, marginLeft: -250, marginTop: -250 }}>
-              <HUDRing size={500} color="#22d3ee" duration={25} dashed />
-            </div>
-            <div className="w-[420px] h-[420px] rounded-full overflow-hidden opacity-50"
-              style={{ border: '2px solid rgba(34,211,238,0.3)', boxShadow: '0 0 80px rgba(34,211,238,0.15)' }}>
-              <img src={HERO_IMG} alt="" className="w-full h-full object-cover" aria-hidden="true" />
-            </div>
-          </div>
-          <div className="absolute inset-0"
-            style={{ background: 'radial-gradient(ellipse 55% 50% at 50% 50%, rgba(15,22,41,0.3) 0%, rgba(15,22,41,0.85) 100%)' }} />
-        </div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="relative z-10 max-w-lg md:max-w-5xl mx-auto w-full flex flex-col">
-
-          {/* Mobile: prominent 3D logo on top */}
-          <div className="md:hidden mb-7">
-            <HeroLogo3D />
-          </div>
-
-          {/* Status pill */}
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}
-            className="mobile-status-pill mb-5 self-start md:mx-auto md:self-center">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] animate-pulse" />
-            <span className="text-[11px] font-semibold text-cyan-300 tracking-wide">System Online</span>
-          </motion.div>
-
-          <motion.h1
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="font-display font-extrabold mb-3 leading-[1.1] tracking-tight text-white md:text-center"
-            style={{ fontSize: 'clamp(2rem, 8.5vw, 4rem)' }}>
-            <span className="block md:hidden">NEXT-GEN</span>
-            <span className="block md:hidden text-cyan-400">BOT PLATFORM</span>
-            <span className="hidden md:inline">
-              <GlitchText className="text-cyan-400">CYBER</GlitchText>
-              <span className="text-white">SEC</span>
-              <GlitchText className="text-violet-400">PRO</GlitchText>
+      {/* ── Navbar ── */}
+      <header
+        className="fixed top-0 left-0 right-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200"
+        style={{ paddingTop: 'max(0px, env(safe-area-inset-top))' }}>
+        <nav className="max-w-6xl mx-auto flex items-center justify-between px-4 sm:px-6 h-16">
+          <Link to="/" className="flex items-center gap-2.5">
+            <img src={HERO_IMG} alt="CYBERSECPRO" className="w-9 h-9 object-cover rounded-lg ring-1 ring-slate-200" />
+            <span className="font-display font-bold text-[15px] sm:text-base text-slate-900 tracking-tight">CYBERSECPRO</span>
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              Online
             </span>
+          </Link>
+          <div className="hidden md:flex items-center gap-8">
+            {NAV_LINKS.map(item => (
+              <a key={item.href} href={item.href}
+                className="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors">
+                {item.label}
+              </a>
+            ))}
+          </div>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Link to="/login" className="btn-light-ghost hidden sm:inline-block text-sm py-2 px-4">Sign in</Link>
+            <Link to="/signup" className="btn-light-primary hidden sm:inline-block text-sm py-2 px-4">Get started</Link>
+            <Link to="/login" className="sm:hidden text-sm font-semibold text-cyan-700">Sign in</Link>
+            <button
+              onClick={() => setMenuOpen(p => !p)}
+              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              className="md:hidden ml-1 w-10 h-10 flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 transition-colors">
+              {menuOpen ? (
+                <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              ) : (
+                <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+              )}
+            </button>
+          </div>
+        </nav>
+        <AnimatePresence>
+          {menuOpen && (
+            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="md:hidden overflow-hidden bg-white border-b border-slate-200">
+              <div className="px-4 py-3 flex flex-col">
+                {NAV_LINKS.map(item => (
+                  <a key={item.href} href={item.href} onClick={() => setMenuOpen(false)}
+                    className="text-sm font-medium text-slate-700 hover:text-slate-900 transition-colors py-3 border-b border-slate-100">
+                    {item.label}
+                  </a>
+                ))}
+                <Link to="/signup" onClick={() => setMenuOpen(false)} className="btn-light-primary text-sm text-center mt-3 py-3">
+                  Get started
+                </Link>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </header>
+
+      {/* ── Hero ── */}
+      <section className="relative bg-slate-50 pt-28 sm:pt-36 pb-14 sm:pb-20 px-4 overflow-hidden">
+        <div className="absolute inset-0 light-grid opacity-60 pointer-events-none"
+          style={{ maskImage: 'linear-gradient(to bottom, black 0%, transparent 85%)', WebkitMaskImage: 'linear-gradient(to bottom, black 0%, transparent 85%)' }} />
+        <div className="relative max-w-4xl mx-auto text-center">
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
+            className="inline-flex items-center gap-2 bg-white border border-slate-200 rounded-full px-3.5 py-1.5 shadow-sm mb-6">
+            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+            <span className="text-xs font-semibold text-slate-700">System Online · v4.0</span>
+          </motion.div>
+
+          <motion.h1 initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.05 }}
+            className="font-display font-extrabold tracking-tight text-slate-900 leading-[1.08] mb-5"
+            style={{ fontSize: 'clamp(2.1rem, 8vw, 3.75rem)' }}>
+            WhatsApp bot management,
+            <span className="block text-cyan-600">made simple.</span>
           </motion.h1>
 
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.25 }}
-            className="text-[15px] text-slate-300 mb-7 leading-relaxed md:text-center md:max-w-2xl md:mx-auto">
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5, delay: 0.15 }}
+            className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl mx-auto mb-8">
             The ultimate control center for WhatsApp bot number management. Secure, scalable, and built for operators.
           </motion.p>
 
-          {/* 3D touch-friendly CTAs */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.35 }}
-            className="flex flex-col gap-3 mb-8 md:flex-row md:justify-center md:mb-14">
-            <Link to="/signup" className="w-full md:w-auto">
-              <button className="btn-3d-primary font-display text-sm flex items-center justify-center gap-2 md:px-10 md:w-auto">
-                <span>⚡</span> Initialize Free
-              </button>
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.25 }}
+            className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-4">
+            <Link to="/signup" className="btn-light-primary w-full sm:w-auto px-8 py-3.5 text-sm inline-flex items-center justify-center gap-2">
+              Get started free
+              <SvgIcon name="arrowRight" className="w-4 h-4" />
             </Link>
-            <a href="#features" className="w-full md:w-auto">
-              <button className="btn-3d-secondary font-display text-sm md:px-10 md:w-auto">
-                Explore System
-              </button>
-            </a>
+            <Link to="/login" className="btn-light-outline w-full sm:w-auto px-8 py-3.5 text-sm">
+              Sign in
+            </Link>
           </motion.div>
 
-          {/* Mobile 3D feature cards */}
-          <div className="md:hidden">
-            <p className="text-[11px] font-bold text-cyan-400 uppercase tracking-[0.15em] mb-4">System Features</p>
-            <div className="space-y-3">
-              {HIGHLIGHT_FEATURES.map((f, i) => (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.45 + i * 0.08 }}
-                  className="card-3d-mobile flex items-center gap-4">
-                  <div className="flex-shrink-0 w-12 h-12 flex items-center justify-center rounded-2xl text-xl"
-                    style={{
-                      background: 'linear-gradient(145deg, rgba(34,211,238,0.15), rgba(34,211,238,0.05))',
-                      boxShadow: '0 4px 12px rgba(34,211,238,0.1), inset 0 1px 0 rgba(255,255,255,0.1)',
-                      border: '1px solid rgba(34,211,238,0.2)',
-                    }}>
-                    {f.icon}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="font-display font-bold text-[15px] text-white mb-0.5">{f.title}</div>
-                    <div className="text-[13px] text-slate-400 leading-snug">{f.desc}</div>
-                  </div>
-                </motion.div>
-              ))}
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}
+            className="text-xs text-slate-500 mb-10">
+            Free 24-hour trial · No credit card required
+          </motion.p>
+
+          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.3 }}
+            className="max-w-3xl mx-auto">
+            <div className="rounded-3xl overflow-hidden border border-slate-200 shadow-xl shadow-slate-900/10 bg-white">
+              <img src={HERO_IMG} alt="CYBERSECPRO — WhatsApp bot management platform" className="w-full h-auto object-cover" />
             </div>
-          </div>
+          </motion.div>
 
-          {/* Desktop stats */}
-          <div className="hidden md:grid grid-cols-3 gap-4 max-w-lg mx-auto mt-4">
-            <CounterCard value="1000+" label="Active Users" suffix="+" color="#22d3ee" />
-            <CounterCard value="50000+" label="Bot Sessions" suffix="+" color="#8b5cf6" />
-            <CounterCard value="99%" label="Uptime" suffix="%" color="#34d399" />
+          <div className="grid grid-cols-3 gap-3 sm:gap-4 max-w-2xl mx-auto mt-8">
+            <CounterCard value="1000+" label="Active Users" suffix="+" />
+            <CounterCard value="50000+" label="Bot Sessions" suffix="+" />
+            <CounterCard value="99%" label="Uptime" suffix="%" />
           </div>
-        </motion.div>
+        </div>
       </section>
 
-      {/* Features */}
-      <section id="features" className="relative z-10 py-12 sm:py-24 px-4">
+      {/* ── Features ── */}
+      <section id="features" className="py-16 sm:py-24 px-4 bg-white">
         <div className="max-w-6xl mx-auto">
-          <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-14">
-            <p className="text-xs font-semibold text-cyan-400 mb-3 uppercase tracking-wider">Core modules</p>
-            <h2 className="font-display font-bold text-2xl sm:text-4xl mb-4 gradient-text">
-              System Features
+          <motion.div {...fadeUp} className="text-center max-w-2xl mx-auto mb-12">
+            <p className="text-xs font-semibold text-cyan-700 uppercase tracking-widest mb-3">Features</p>
+            <h2 className="font-display font-bold text-3xl sm:text-4xl tracking-tight text-slate-900 mb-4">
+              Everything you need to run your bots
             </h2>
-            <div className="mt-3 h-px max-w-xs mx-auto bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent" />
+            <p className="text-slate-600 leading-relaxed">
+              One clean dashboard for linking numbers, managing sessions and keeping your bots online.
+            </p>
           </motion.div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             {FEATURES.map((f, i) => (
-              <motion.div key={i}
-                initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}
-                whileHover={{ y: -4 }}
-                onHoverStart={() => setActiveFeature(i)} onHoverEnd={() => setActiveFeature(null)}
-                className="card-3d-mobile sm:premium-card sm:card-hover cursor-default relative overflow-hidden sm:rounded-2xl sm:p-6"
-                style={{
-                  borderColor: activeFeature === i ? `${f.color}40` : undefined,
-                }}>
-                <div className="text-2xl sm:text-3xl mb-3 sm:mb-4">{f.icon}</div>
-                <div className="font-display text-[15px] sm:text-sm font-bold mb-1.5 sm:mb-2" style={{ color: f.color }}>{f.title}</div>
-                <div className="text-[13px] sm:text-xs text-slate-400 leading-relaxed">{f.desc}</div>
+              <motion.div key={f.title} {...fadeUp} transition={{ ...fadeUp.transition, delay: i * 0.06 }}
+                className="card-light p-6 hover:shadow-lg hover:border-cyan-200 transition-all">
+                <div className="w-11 h-11 rounded-xl bg-cyan-50 border border-cyan-100 flex items-center justify-center mb-4">
+                  <SvgIcon name={f.icon} className="w-5 h-5 text-cyan-600" />
+                </div>
+                <h3 className="font-display text-base font-semibold text-slate-900 mb-1.5">{f.title}</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">{f.desc}</p>
               </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Bot Capabilities */}
-      <section id="capabilities" className="relative z-10 py-16 sm:py-24 px-4">
+      {/* ── How it works ── */}
+      <section id="how-it-works" className="py-16 sm:py-24 px-4 bg-slate-50">
         <div className="max-w-6xl mx-auto">
-          <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-14">
-            <p className="text-xs font-semibold text-emerald-400 mb-3 uppercase tracking-wider">Bot capabilities</p>
-            <h2 className="font-display font-bold text-3xl sm:text-4xl mb-4"
-              style={{ background: 'linear-gradient(135deg, #10b981, #6366f1)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-              What CYBERSECPRO Can Do
+          <motion.div {...fadeUp} className="text-center max-w-2xl mx-auto mb-12">
+            <p className="text-xs font-semibold text-cyan-700 uppercase tracking-widest mb-3">How it works</p>
+            <h2 className="font-display font-bold text-3xl sm:text-4xl tracking-tight text-slate-900 mb-4">
+              Up and running in three steps
             </h2>
-            <div className="mt-3 h-px max-w-xs mx-auto bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent" />
+            <p className="text-slate-600 leading-relaxed">
+              No technical setup. From sign-up to your first connected bot in minutes.
+            </p>
           </motion.div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {[
-              {
-                icon: '🤖',
-                color: '#6366f1',
-                title: 'AI Chat',
-                desc: 'Talk directly to GPT & Gemini inside WhatsApp. Get answers, generate content, solve problems — all without leaving the app.',
-                tag: 'GPT · GEMINI · AI IMAGE',
-              },
-              {
-                icon: '🎵',
-                color: '#8b5cf6',
-                title: 'Media Downloader',
-                desc: 'Download MP3 & MP4 from YouTube, TikTok, Spotify and more — instantly, with no third-party apps needed.',
-                tag: 'YOUTUBE · TIKTOK · SPOTIFY',
-              },
-              {
-                icon: '👁️',
-                color: '#10b981',
-                title: 'Deleted Message Viewer',
-                desc: 'Never miss a deleted message again. The bot automatically captures and shows you messages before they disappear.',
-                tag: 'AUTO CAPTURE · INSTANT NOTIFY',
-              },
-              {
-                icon: '📸',
-                color: '#a855f7',
-                title: 'View Once Saver',
-                desc: "WhatsApp's one-time view photos and videos are automatically saved — so you never lose them after a single view.",
-                tag: 'PHOTOS · VIDEOS · AUTO SAVE',
-              },
-              {
-                icon: '📥',
-                color: '#f59e0b',
-                title: 'Status Downloader',
-                desc: "Reply to anyone's WhatsApp status and the bot instantly downloads the photo or video for you — no extra steps.",
-                tag: 'PHOTO · VIDEO · ONE TAP',
-              },
-              {
-                icon: '⚡',
-                color: '#eab308',
-                title: '700+ Features',
-                desc: 'Group management, sticker maker, bug tools, utility commands, auto-replies, anti-spam and hundreds more built-in tools.',
-                tag: 'GROUP · TOOLS · STICKERS · MORE',
-                highlight: true,
-              },
-            ].map((f, i) => (
-              <motion.div key={i}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                whileHover={{ y: -8, scale: 1.02 }}
-                className="rounded-xl p-6 relative overflow-hidden cursor-default"
-                style={{
-                  background: `linear-gradient(145deg, ${f.color}12, rgba(4,6,26,0.95))`,
-                  border: `1px solid ${f.color}30`,
-                  boxShadow: f.highlight ? `0 0 40px ${f.color}20` : 'none',
-                  transition: 'all 0.3s ease',
-                }}>
-                {f.highlight && (
-                  <motion.div className="absolute top-0 left-0 right-0 h-px"
-                    style={{ background: `linear-gradient(90deg, transparent, ${f.color}, transparent)` }}
-                    animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 2, repeat: Infinity }} />
-                )}
-                <div className="text-4xl mb-4">{f.icon}</div>
-                {f.highlight && (
-                  <motion.div
-                    className="font-display font-black text-5xl mb-2"
-                    style={{ color: f.color, textShadow: `0 0 30px ${f.color}80` }}
-                    animate={{ textShadow: [`0 0 20px ${f.color}60`, `0 0 50px ${f.color}`, `0 0 20px ${f.color}60`] }}
-                    transition={{ duration: 2.5, repeat: Infinity }}>
-                    700+
-                  </motion.div>
-                )}
-                <div className="font-display text-sm font-bold tracking-wider mb-2" style={{ color: f.color }}>{f.title}</div>
-                <div className="font-mono text-xs text-gray-400 leading-relaxed mb-4">{f.desc}</div>
-                <div className="font-mono text-[9px] tracking-widest px-2 py-1 rounded inline-block"
-                  style={{ background: `${f.color}15`, color: `${f.color}aa`, border: `1px solid ${f.color}20` }}>
-                  {f.tag}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+            {STEPS.map((s, i) => (
+              <motion.div key={s.n} {...fadeUp} transition={{ ...fadeUp.transition, delay: i * 0.1 }}
+                className="card-light p-6 sm:p-7 relative">
+                <div className="w-10 h-10 rounded-full bg-cyan-600 text-white font-display font-bold text-sm flex items-center justify-center mb-4">
+                  {s.n}
                 </div>
-                <motion.div className="mt-4 h-px" style={{ background: `linear-gradient(90deg, ${f.color}80, transparent)` }}
-                  initial={{ scaleX: 0, originX: 0 }}
-                  whileInView={{ scaleX: 1 }}
-                  transition={{ duration: 0.8, delay: i * 0.1 }} />
+                <h3 className="font-display text-base font-semibold text-slate-900 mb-1.5">{s.title}</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">{s.desc}</p>
               </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Pricing */}
-      <section id="pricing" className="relative z-10 py-16 sm:py-24 px-4">
-        <div className="max-w-5xl mx-auto">
-          <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-14">
-            <p className="text-xs font-semibold text-violet-400 mb-3 uppercase tracking-wider">Access tiers</p>
-            <h2 className="font-display font-bold text-3xl sm:text-4xl mb-4"
-              style={{ background: 'linear-gradient(135deg, #8b5cf6, #a855f7)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-              Pricing
+      {/* ── Bot capabilities ── */}
+      <section id="capabilities" className="py-16 sm:py-24 px-4 bg-white">
+        <div className="max-w-6xl mx-auto">
+          <motion.div {...fadeUp} className="text-center max-w-2xl mx-auto mb-12">
+            <p className="text-xs font-semibold text-cyan-700 uppercase tracking-widest mb-3">Bot capabilities</p>
+            <h2 className="font-display font-bold text-3xl sm:text-4xl tracking-tight text-slate-900 mb-4">
+              What CYBERSECPRO can do
             </h2>
-            <div className="mt-3 h-px max-w-xs mx-auto bg-gradient-to-r from-transparent via-violet-500/50 to-transparent" />
+            <p className="text-slate-600 leading-relaxed">
+              Your connected numbers come with a full toolbox built in.
+            </p>
           </motion.div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-            {PRICING.map((tier, i) => (
-              <motion.div key={i} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.15 }}
-                whileHover={{ y: -12, scale: 1.02 }}
-                className="relative rounded-xl p-7 flex flex-col overflow-hidden"
-                style={{
-                  background: `linear-gradient(145deg, ${tier.color}15, rgba(4,6,26,0.97))`,
-                  border: `1px solid ${tier.color}${tier.popular ? '70' : '35'}`,
-                  boxShadow: tier.popular ? `0 0 60px ${tier.color}30, 0 0 120px ${tier.color}10` : `0 0 20px ${tier.color}10`
-                }}>
-                {tier.popular && (
-                  <>
-                    <div className="absolute top-0 left-0 right-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${tier.color}, transparent)` }} />
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-5 py-1.5 text-[9px] font-display tracking-widest rounded-full font-bold"
-                      style={{ background: `linear-gradient(135deg, ${tier.color}, ${tier.color}aa)`, color: '#04061a' }}>
-                      ★ MOST POPULAR
-                    </div>
-                  </>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            {CAPABILITIES.map((f, i) => (
+              <motion.div key={f.title} {...fadeUp} transition={{ ...fadeUp.transition, delay: i * 0.06 }}
+                className="card-light p-6 hover:shadow-lg hover:border-cyan-200 transition-all">
+                <div className="w-11 h-11 rounded-xl bg-cyan-50 border border-cyan-100 flex items-center justify-center mb-4">
+                  <SvgIcon name={f.icon} className="w-5 h-5 text-cyan-600" />
+                </div>
+                {f.highlight && (
+                  <div className="font-display font-extrabold text-4xl text-cyan-600 mb-1">700+</div>
                 )}
-                <div className="font-display text-xs tracking-widest mb-2" style={{ color: tier.color + 'aa' }}>// TIER</div>
-                <div className="font-display text-2xl font-bold tracking-widest mb-2" style={{ color: tier.color, textShadow: `0 0 20px ${tier.color}60` }}>
-                  {tier.plan}
-                </div>
-                <div className="mb-5 rounded-lg px-4 py-3 text-center" style={{ background: `${tier.color}10`, border: `1px solid ${tier.color}25` }}>
-                  <div className="font-mono text-xs text-gray-500 mb-1 tracking-widest uppercase">Users</div>
-                  <div className="font-display font-black text-2xl" style={{ color: tier.color }}>{tier.users}</div>
-                </div>
+                <h3 className="font-display text-base font-semibold text-slate-900 mb-1.5">{f.title}</h3>
+                <p className="text-sm text-slate-600 leading-relaxed mb-4">{f.desc}</p>
+                <span className="inline-block text-[11px] font-semibold tracking-wide uppercase bg-slate-100 text-slate-600 rounded-full px-2.5 py-1">
+                  {f.tag}
+                </span>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Pricing ── */}
+      <section id="pricing" className="py-16 sm:py-24 px-4 bg-slate-50">
+        <div className="max-w-5xl mx-auto">
+          <motion.div {...fadeUp} className="text-center max-w-2xl mx-auto mb-12">
+            <p className="text-xs font-semibold text-cyan-700 uppercase tracking-widest mb-3">Pricing</p>
+            <h2 className="font-display font-bold text-3xl sm:text-4xl tracking-tight text-slate-900 mb-4">
+              Simple plans that grow with you
+            </h2>
+            <p className="text-slate-600 leading-relaxed">
+              Start free for 24 hours. Upgrade when you need more numbers and features.
+            </p>
+          </motion.div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+            {PRICING.map((tier, i) => (
+              <motion.div key={tier.plan} {...fadeUp} transition={{ ...fadeUp.transition, delay: i * 0.1 }}
+                className={`relative rounded-2xl p-7 flex flex-col bg-white ${
+                  tier.popular
+                    ? 'border-2 border-cyan-600 shadow-xl shadow-cyan-600/10'
+                    : 'border border-slate-200 shadow-sm'
+                }`}>
+                {tier.popular && (
+                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-cyan-600 text-white text-[11px] font-semibold tracking-wide uppercase rounded-full px-3.5 py-1 shadow-md whitespace-nowrap">
+                    Most popular
+                  </div>
+                )}
+                <h3 className="font-display text-sm font-bold tracking-widest text-slate-900 mb-1">{tier.plan}</h3>
+                <p className="text-xs text-slate-500 mb-5">{tier.users}</p>
                 {tier.isFree ? (
-                  <div className="mb-6 text-center">
-                    <span className="font-display font-black text-3xl text-white">FREE</span>
-                    <span className="font-mono text-gray-500 text-xs ml-2">/ 24 hours</span>
+                  <div className="mb-6">
+                    <span className="font-display font-extrabold text-4xl text-slate-900">FREE</span>
+                    <span className="text-sm text-slate-500 ml-2">/ {tier.period}</span>
                   </div>
                 ) : (
-                  <div className="mb-6 text-center">
-                    <div className="font-mono text-xs text-gray-400 mb-1 tracking-widest">FOR PRICING CONTACT</div>
+                  <div className="mb-6">
+                    <div className="font-display font-extrabold text-2xl text-slate-900 mb-1">Contact for pricing</div>
                     <a href={`https://wa.me/${CONTACT.replace(/\+/g, '')}`} target="_blank" rel="noreferrer"
-                      className="font-display font-bold text-lg transition-colors" style={{ color: tier.color }}>
+                      className="text-sm font-medium text-cyan-700 hover:text-cyan-800 transition-colors">
                       {CONTACT}
                     </a>
                   </div>
                 )}
-                <div className="space-y-3 mb-8 flex-1">
-                  {tier.features.map((f, j) => (
-                    <motion.div key={j} className="flex items-center gap-3"
-                      initial={{ opacity: 0, x: -10 }} whileInView={{ opacity: 1, x: 0 }} transition={{ delay: j * 0.05 }}>
-                      <span style={{ color: tier.color }} className="text-sm">◆</span>
-                      <span className="font-mono text-xs text-gray-300">{f}</span>
-                    </motion.div>
+                <ul className="space-y-3 mb-8 flex-1">
+                  {tier.features.map(f => (
+                    <li key={f} className="flex items-start gap-2.5 text-sm text-slate-600">
+                      <span className="mt-0.5 w-5 h-5 rounded-full bg-cyan-50 flex items-center justify-center shrink-0">
+                        <SvgIcon name="check" className="w-3 h-3 text-cyan-600" />
+                      </span>
+                      {f}
+                    </li>
                   ))}
-                </div>
+                </ul>
                 {tier.isFree ? (
-                  <Link to="/signup">
-                    <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
-                      className="w-full py-3 rounded font-display text-xs tracking-widest transition-all"
-                      style={{ background: `linear-gradient(135deg, ${tier.color}40, ${tier.color}20)`, border: `1px solid ${tier.color}70`, color: tier.color, boxShadow: `0 0 20px ${tier.color}20` }}>
-                      {tier.cta}
-                    </motion.button>
+                  <Link to={tier.ctaLink} className="btn-light-primary w-full text-sm text-center py-3">
+                    {tier.cta}
                   </Link>
                 ) : (
-                  <a href={`https://wa.me/${CONTACT.replace(/\+/g, '')}`} target="_blank" rel="noreferrer">
-                    <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
-                      className="w-full py-3 rounded font-display text-xs tracking-widest transition-all"
-                      style={{ background: `linear-gradient(135deg, ${tier.color}40, ${tier.color}20)`, border: `1px solid ${tier.color}70`, color: tier.color, boxShadow: `0 0 20px ${tier.color}20` }}>
-                      📱 {tier.cta}
-                    </motion.button>
+                  <a href={`https://wa.me/${CONTACT.replace(/\+/g, '')}`} target="_blank" rel="noreferrer"
+                    className="btn-light-outline w-full text-sm text-center py-3">
+                    {tier.cta}
                   </a>
                 )}
               </motion.div>
@@ -650,28 +544,36 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Testimonials */}
-      <section id="testimonials" className="relative z-10 py-16 sm:py-24 px-4">
+      {/* ── Testimonials ── */}
+      <section id="testimonials" className="py-16 sm:py-24 px-4 bg-white">
         <div className="max-w-5xl mx-auto">
-          <motion.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="text-center mb-14">
-            <p className="text-xs font-semibold text-brand-400 mb-3 uppercase tracking-wider">User reviews</p>
-            <h2 className="font-display font-bold text-3xl sm:text-4xl gradient-text">
-              Testimonials
+          <motion.div {...fadeUp} className="text-center max-w-2xl mx-auto mb-12">
+            <p className="text-xs font-semibold text-cyan-700 uppercase tracking-widest mb-3">Testimonials</p>
+            <h2 className="font-display font-bold text-3xl sm:text-4xl tracking-tight text-slate-900 mb-4">
+              Loved by bot operators
             </h2>
+            <p className="text-slate-600 leading-relaxed">
+              Real feedback from people running their bots on CYBERSECPRO.
+            </p>
           </motion.div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
             {TESTIMONIALS.map((t, i) => (
-              <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.15 }}
-                whileHover={{ y: -8, scale: 1.02 }}
-                className="rounded-xl p-7 relative overflow-hidden"
-                style={{ background: `linear-gradient(145deg, ${t.color}10, rgba(4,6,26,0.95))`, border: `1px solid ${t.color}30` }}>
-                <div className="absolute top-0 right-0 w-24 h-24 rounded-full opacity-10"
-                  style={{ background: `radial-gradient(circle, ${t.color}, transparent)`, filter: 'blur(20px)', transform: 'translate(30%, -30%)' }} />
-                <div className="flex mb-4" style={{ color: t.color }}>{Array(t.rating).fill('★').join('')}</div>
-                <p className="font-mono text-xs text-gray-300 leading-relaxed mb-6">"{t.text}"</p>
-                <div className="border-t pt-4" style={{ borderColor: t.color + '25' }}>
-                  <div className="font-display text-sm font-bold" style={{ color: t.color }}>{t.name}</div>
-                  <div className="font-mono text-xs text-gray-500 mt-0.5">{t.role}</div>
+              <motion.div key={t.name} {...fadeUp} transition={{ ...fadeUp.transition, delay: i * 0.1 }}
+                className="card-light p-6 sm:p-7 flex flex-col">
+                <div className="flex gap-0.5 mb-4 text-amber-400">
+                  {Array(t.rating).fill(null).map((_, s) => (
+                    <StarIcon key={s} className="w-4 h-4" />
+                  ))}
+                </div>
+                <p className="text-sm text-slate-700 leading-relaxed mb-6 flex-1">“{t.text}”</p>
+                <div className="flex items-center gap-3 pt-4 border-t border-slate-100">
+                  <div className="w-10 h-10 rounded-full bg-cyan-600 text-white font-display font-bold text-xs flex items-center justify-center shrink-0">
+                    {t.initials}
+                  </div>
+                  <div>
+                    <div className="font-display text-sm font-semibold text-slate-900">{t.name}</div>
+                    <div className="text-xs text-slate-500">{t.role}</div>
+                  </div>
                 </div>
               </motion.div>
             ))}
@@ -679,59 +581,79 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="relative z-10 py-16 sm:py-24 px-4">
-        <motion.div initial={{ opacity: 0, scale: 0.98 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }}
-          className="max-w-4xl mx-auto text-center rounded-3xl p-10 sm:p-16 relative overflow-hidden premium-card"
-          style={{ background: 'linear-gradient(145deg, rgba(34,211,238,0.08), rgba(139,92,246,0.06))', border: '1px solid rgba(34,211,238,0.2)' }}>
-          <div className="absolute inset-0 opacity-30" style={{ background: 'radial-gradient(circle at 30% 50%, rgba(99,102,241,0.15) 0%, transparent 50%), radial-gradient(circle at 70% 50%, rgba(139,92,246,0.1) 0%, transparent 50%)' }} />
-          <h2 className="font-display font-bold text-3xl sm:text-4xl mb-6 relative z-10 gradient-text">
+      {/* ── Final CTA ── */}
+      <section className="py-16 sm:py-20 px-4 bg-white">
+        <motion.div {...fadeUp}
+          className="max-w-4xl mx-auto text-center rounded-3xl px-6 py-12 sm:p-14 bg-gradient-to-br from-cyan-700 via-cyan-600 to-cyan-500 shadow-xl shadow-cyan-600/20">
+          <h2 className="font-display font-bold text-3xl sm:text-4xl tracking-tight text-white mb-4">
             Ready to get started?
           </h2>
-          <p className="text-slate-400 text-base mb-10 relative z-10 max-w-lg mx-auto">
-            Join thousands of operators using CYBERSECPRO to manage their bot infrastructure
+          <p className="text-cyan-50 text-base mb-8 max-w-lg mx-auto leading-relaxed">
+            Join thousands of operators using CYBERSECPRO to manage their bot infrastructure.
           </p>
-          <Link to="/signup">
-            <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
-              className="px-10 py-3.5 rounded-xl font-display text-sm font-bold btn-neon-solid relative z-10">
-              Get started free
-            </motion.button>
+          <Link to="/signup"
+            className="inline-flex items-center justify-center gap-2 bg-white text-cyan-700 font-display text-sm font-semibold rounded-xl px-8 py-3.5 shadow-md hover:bg-cyan-50 transition-colors">
+            Get started free
+            <SvgIcon name="arrowRight" className="w-4 h-4" />
           </Link>
         </motion.div>
       </section>
 
-      {/* Footer */}
-      <footer className="relative z-10 py-12 px-4 sm:px-8 bg-[#0f1629]/90 border-t border-white/8">
-        <div className="max-w-6xl mx-auto flex flex-col items-center gap-6">
-          <div className="flex items-center gap-3">
-            <img src={HERO_IMG} alt="CYBERSECPRO" className="w-9 h-9 object-cover rounded-xl ring-1 ring-white/10" />
-            <span className="font-display text-base font-semibold text-white">CYBERSECPRO</span>
-          </div>
-          <div className="h-px w-40 bg-gradient-to-r from-transparent via-white/10 to-transparent" />
-          <div className="text-center">
-            <div className="text-sm text-slate-400 mb-1">
-              Created by <span className="font-semibold text-white">CYBERSECPRO</span>
+      {/* ── Footer ── */}
+      <footer className="bg-slate-50 border-t border-slate-200 py-12 px-4 sm:px-6">
+        <div className="max-w-6xl mx-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-10 mb-10">
+            <div>
+              <div className="flex items-center gap-2.5 mb-3">
+                <img src={HERO_IMG} alt="CYBERSECPRO" className="w-9 h-9 object-cover rounded-lg ring-1 ring-slate-200" />
+                <span className="font-display text-base font-bold text-slate-900 tracking-tight">CYBERSECPRO</span>
+              </div>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Professional WhatsApp bot management — link numbers, control bots and stay online.
+              </p>
+              <p className="text-sm text-slate-500 mt-3">
+                Created by <span className="font-semibold text-slate-900">CYBERSECPRO</span>
+              </p>
             </div>
-            <div className="text-xs text-slate-500">
-              For Premium Plans:{' '}
-              <a href={`https://wa.me/${CONTACT.replace(/\+/g, '')}`} target="_blank" rel="noreferrer"
-                className="text-cyan-400 hover:text-cyan-300 transition-colors">{CONTACT}</a>
+            <div>
+              <h4 className="text-xs font-semibold text-slate-900 uppercase tracking-widest mb-4">Product</h4>
+              <ul className="space-y-2.5">
+                <li><a href="#features" className="text-sm text-slate-600 hover:text-cyan-700 transition-colors">Features</a></li>
+                <li><a href="#pricing" className="text-sm text-slate-600 hover:text-cyan-700 transition-colors">Pricing</a></li>
+                <li><a href="#testimonials" className="text-sm text-slate-600 hover:text-cyan-700 transition-colors">Testimonials</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="text-xs font-semibold text-slate-900 uppercase tracking-widest mb-4">Contact</h4>
+              <ul className="space-y-2.5">
+                <li>
+                  <a href={`https://wa.me/${CONTACT.replace(/\+/g, '')}`} target="_blank" rel="noreferrer"
+                    className="text-sm text-slate-600 hover:text-cyan-700 transition-colors">
+                    WhatsApp: {CONTACT}
+                  </a>
+                </li>
+                <li>
+                  <a href={INSTAGRAM} target="_blank" rel="noreferrer"
+                    className="text-sm text-slate-600 hover:text-cyan-700 transition-colors inline-flex items-center gap-1.5">
+                    <InstagramIcon className="w-4 h-4" />
+                    @cyber_sec_pro
+                  </a>
+                </li>
+                <li><Link to="/login" className="text-sm text-slate-600 hover:text-cyan-700 transition-colors">Login</Link></li>
+                <li><Link to="/signup" className="text-sm text-slate-600 hover:text-cyan-700 transition-colors">Sign up</Link></li>
+              </ul>
             </div>
           </div>
-          <div className="flex gap-6">
-            <Link to="/login" className="text-sm text-slate-500 hover:text-white transition-colors">Login</Link>
-            <span className="text-slate-700">|</span>
-            <Link to="/signup" className="text-sm text-slate-500 hover:text-white transition-colors">Sign up</Link>
-          </div>
-          <div className="text-xs text-slate-600 text-center">
-            © 2026 CYBERSECPRO — Professional Bot Management Platform
-          </div>
-          <div className="text-xs text-center text-slate-500">
-            Web by{' '}
-            <a href={INSTAGRAM} target="_blank" rel="noreferrer"
-              className="text-brand-400 hover:text-brand-300 transition-colors">
-              cyber_sec_pro
-            </a>
+          <div className="pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p className="text-xs text-slate-500 text-center sm:text-left">
+              © 2026 CYBERSECPRO — Professional Bot Management Platform
+            </p>
+            <p className="text-xs text-slate-500">
+              Web by{' '}
+              <a href={INSTAGRAM} target="_blank" rel="noreferrer" className="text-cyan-700 hover:text-cyan-800 font-medium transition-colors">
+                cyber_sec_pro
+              </a>
+            </p>
           </div>
         </div>
       </footer>

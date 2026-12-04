@@ -6,13 +6,6 @@ import toast from 'react-hot-toast';
 
 const LOGO = '/cybersecpro_hero.jpeg';
 
-const AmbientBg = () => (
-  <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-    <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[500px] rounded-full opacity-30"
-      style={{ background: 'radial-gradient(ellipse, rgba(99,102,241,0.12) 0%, transparent 70%)', filter: 'blur(60px)' }} />
-  </div>
-);
-
 export default function Setup() {
   const navigate = useNavigate();
   const [checking, setChecking] = useState(true);
@@ -58,18 +51,18 @@ export default function Setup() {
 
   if (checking) {
     return (
-      <div className="fixed inset-0 flex items-center justify-center bg-[#09090b]">
+      <div className="fixed inset-0 flex items-center justify-center bg-slate-50">
         <div className="flex flex-col items-center gap-4">
-          <div className="cyber-spinner" />
-          <p className="text-sm text-slate-400 font-medium">Checking system...</p>
+          <div className="spinner-light-dark" />
+          <p className="text-sm text-slate-500 font-medium">Checking system...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen auth-bg flex items-center justify-center relative overflow-hidden px-4">
-      <AmbientBg />
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center relative overflow-hidden px-4 py-10">
+      <div className="absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-cyan-50 to-transparent pointer-events-none" />
 
       <motion.div
         initial={{ opacity: 0, y: 24 }}
@@ -79,23 +72,28 @@ export default function Setup() {
       >
         <div className="text-center mb-8">
           <img src={LOGO} alt="CYBERSECPRO"
-            className="w-14 h-14 rounded-xl object-cover mx-auto mb-5 ring-1 ring-white/10 shadow-premium" />
-          <h1 className="text-2xl font-display font-bold text-white tracking-tight mb-1">
+            className="w-14 h-14 rounded-2xl object-cover mx-auto mb-5 ring-1 ring-slate-200 shadow-sm bg-white" />
+          <h1 className="text-2xl font-display font-bold text-slate-900 tracking-tight mb-1">
             First-run setup
           </h1>
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-slate-500">
             Create your admin account
           </p>
-          <div className="mt-4 text-xs px-4 py-2.5 rounded-xl border border-amber-500/20 bg-amber-500/8 text-amber-300 font-medium">
+          <div className="mt-4 text-xs px-4 py-2.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-700 font-medium">
             This page is only available once — no admin exists yet
           </div>
         </div>
 
-        <div className="glass rounded-2xl p-8">
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-xl shadow-slate-900/5 p-6 sm:p-8">
           {done ? (
             <div className="text-center py-8">
-              <div className="text-4xl mb-4">✅</div>
-              <p className="text-emerald-400 font-display font-semibold text-sm">Admin created successfully</p>
+              <div className="w-14 h-14 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center mx-auto mb-4">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2}
+                  strokeLinecap="round" strokeLinejoin="round" className="w-7 h-7 text-emerald-600" aria-hidden="true">
+                  <path d="M5 12.5l4.5 4.5L20 6.5" />
+                </svg>
+              </div>
+              <p className="text-emerald-600 font-display font-semibold text-sm">Admin created successfully</p>
               <p className="text-slate-500 text-sm mt-2">Redirecting to login...</p>
             </div>
           ) : (
@@ -107,7 +105,7 @@ export default function Setup() {
                 { label: 'Confirm password', key: 'confirm', type: 'password', placeholder: '••••••••' },
               ].map(({ label, key, type, placeholder }) => (
                 <div key={key}>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                  <label className="block text-sm font-medium text-slate-700 mb-2">
                     {label}
                   </label>
                   <input
@@ -116,7 +114,7 @@ export default function Setup() {
                     onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
                     placeholder={placeholder}
                     required
-                    className="input-neon"
+                    className="input-light"
                   />
                 </div>
               ))}
@@ -124,7 +122,7 @@ export default function Setup() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full btn-neon-solid py-3.5 font-display text-sm font-semibold disabled:opacity-50"
+                className="btn-light-primary w-full py-3.5 font-display text-sm font-semibold disabled:opacity-50"
               >
                 {loading ? 'Creating admin...' : 'Create admin account'}
               </button>
