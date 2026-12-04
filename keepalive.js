@@ -484,7 +484,11 @@ function scheduleAutoRestart(intervalMs) {
     setTimeout(() => {
         console.log('[AutoRestart] 🔄 Scheduled auto-restart — full memory cleanup. Restarting now...');
         cleanupBotMemory();
-        setTimeout(() => process.exit(0), 500);
+        // Exit 77, NOT 0: Railway's Restart Policy is "On Failure" (restart
+        // only on a non-zero exit). exit(0) left the container "Completed"
+        // and dead after the 3 Dec 05:24 restart — no restart, 502 for ~31h.
+        // 77 is the scheduled-restart code the bot-thread respawn path uses.
+        setTimeout(() => process.exit(77), 500);
     }, ms);
 
     const nextStr = new Date(restartAt).toLocaleTimeString('en-PK', { hour: '2-digit', minute: '2-digit', hour12: true });
@@ -625,26 +629,23 @@ function startKeepAlive() {
     setInterval(warmupPrinceAPIs, 20 * 60 * 1000);
 
     const restartHours = getBotRestartHours();
-    if (supervisorMode) {
-        // ✅ FIX: Do NOT schedule a restart timer here. worker.js already starts
-        // worker/auto-restarter.js in supervisor/isolated mode, which is the ONE
-        // authoritative BOT_RESTART_HOURS timer and does a proper *graceful*
-        // restart (flushes every bot's session to DB first, stops the
-        // supervisor cleanly). Previously this scheduleAutoRestart() ran in
-        // PARALLEL with auto-restarter.js — two independent timers racing on
-        // the same interval — and this one just did cleanupBotMemory()+exit(0)
-        // with no session flush. Whichever fired first won, which is why all
-        // bots appeared to restart together earlier than the intended 4h.
-        console.log(`[KeepAlive] Supervisor mode — no whole-process restart (bot children self-restart every ${restartHours}h; website stays up)`);
-    } else if (waHost && restartHours > 0) {
-        // ✅ FIX: Skip duplicate timer — worker.js already calls startAutoRestarter()
-        // in both flat and isolated modes. If that ran first, global._autoRestarterScheduled
-        // is set and we must NOT schedule a second timer that races the first one.
-        if (global._autoRestarterScheduled) {
-            console.log(`[KeepAlive] Auto-restarter already armed via worker/auto-restarter.js (every ${restartHours}h) — skipping duplicate timer`);
-        } else {
-            scheduleAutoRestart(restartHours * 60 * 60 * 1000);
-        }
+    if (supervisorMode || waHost) {
+        // ✅ FIX (Dec 2026 — Railway outage 3 Dec 05:24 PKT): never arm the
+        // legacy whole-process scheduleAutoRestart on a process that hosts
+        // (or WILL host) the WhatsApp supervisor. startKeepAlive() runs at
+        // listen time, BEFORE initDb() starts the supervisor, so the old
+        // supervisorMode-only check was false at startup and the timer was
+        // armed anyway; 6h later it did process.exit(0), Railway's
+        // On-Failure policy does not restart exit 0, and the container sat
+        // "Completed" + dead (502) for ~31h. Bot children already self-restart
+        // every BOT_RESTART_HOURS via scheduleBotMemoryRestart (exit 77,
+        // ~10s respawn, website untouched) — the parent must stay up.
+        console.log(`[KeepAlive] WhatsApp-host process — no whole-process restart (bot children self-restart every ${restartHours}h; website stays up)`);
+    } else if (restartHours > 0 && !global._autoRestarterScheduled) {
+        // Legacy single-process host that will never run a supervisor: keep
+        // the old timer. It now exits 77 (see scheduleAutoRestart) so a
+        // platform with an On-Failure restart policy brings it back.
+        scheduleAutoRestart(restartHours * 60 * 60 * 1000);
     } else if (restartHours <= 0) {
         console.log('[KeepAlive] Bot memory restart disabled (BOT_RESTART_HOURS=0)');
     }

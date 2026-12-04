@@ -93,7 +93,11 @@ async function performGracefulRestart(reason = 'scheduled') {
   console.log(chalk.cyan('[AutoRestarter] Step 3/3: Exiting — process will auto-restart...'));
   await new Promise(r => setTimeout(r, 2000)); // 2s for writes to complete
 
-  process.exit(0);
+  // Exit 77, NOT 0: Railway's Restart Policy is "On Failure" (restart only
+  // on a non-zero exit). exit(0) leaves the container "Completed" and dead
+  // with no restart — that is how the 3 Dec 05:24 scheduled restart killed
+  // the site for ~31h. 77 is the scheduled-restart code.
+  process.exit(77);
 }
 
 // True when the admin explicitly asked for whole-process restarts via env.
