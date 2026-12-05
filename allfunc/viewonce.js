@@ -500,6 +500,10 @@ function buildSavePayload(type, buffer, mime, isPtt, opts = {}) {
 async function handleSaveCommand(ctx = {}) {
     const { sock, m, botNumber, command, download, lookupStored, reply } = ctx;
     const silent = command === 'vv2' || command === 'readviewonce2';
+    // Sarim (2026-12-05): .vv/.w/.viewonce are reaction-only — no explanatory
+    // text on any outcome, just ✅ on success / ❌ on failure. (The long
+    // "One-time photo save nahi ho sakti..." notice is gone for these.)
+    const quiet = ['vv', 'w', 'viewonce'].includes(command);
     const dest = ctx.dest || 'bot';
     const withCaption = Boolean(ctx.withCaption);
     const allowText = Boolean(ctx.allowText);
@@ -509,7 +513,8 @@ async function handleSaveCommand(ctx = {}) {
     const destJid = dest === 'sender' ? String(m?.sender || '')
         : dest === 'chat' ? String(m?.chat || '') : botNumber;
     const say = async (text) => {
-        if (!silent && typeof reply === 'function') { try { await reply(text); } catch (_) {} }
+        if (quiet || silent || typeof reply !== 'function') return;
+        try { await reply(text); } catch (_) {}
     };
     const react = async (emoji) => {
         if (silent || !sock || !m?.key) return;
@@ -522,7 +527,8 @@ async function handleSaveCommand(ctx = {}) {
             return { handled: false, reason: 'already-handled' };
         }
         if (!m?.quoted) {
-            await say(noQuoteText);
+            if (quiet) await react('❌');
+            else await say(noQuoteText);
             return { handled: false, reason: 'no-quote' };
         }
         await react(workingReact);
@@ -551,8 +557,11 @@ async function handleSaveCommand(ctx = {}) {
             // .vv/.viewonce send to the SAME CHAT, so the owner must see the reason
             // in that chat too — the blocked notice alone goes to the bot DM, and
             // in a group the user only ever saw a ❌ react and thought .vv was dead.
-            if (!silent) await sendViewOnceBlockedNotice(sock, botNumber, quotedId, from, found.reason, found.detail);
-            if (!silent && dest === 'chat') {
+            // QUIET (.vv/.w/.viewonce): no text anywhere — just the ❌ react below;
+            // the reason still lands in the Railway logs for diagnosis.
+            if (!silent && !quiet) await sendViewOnceBlockedNotice(sock, botNumber, quotedId, from, found.reason, found.detail);
+            if (quiet) console.log(`[viewonce] save blocked (${command} ${m.key.id}): ${found.reason || 'expired'}${found.detail ? ` — ${found.detail}` : ''}`);
+            if (!silent && !quiet && dest === 'chat') {
                 const _reasonLine = viewOnceReasonText(found.reason, found.detail);
                 await say(VIEWONCE_BLOCKED_NOTICE(from) + (_reasonLine ? `\n\n${_reasonLine}` : ''));
             }

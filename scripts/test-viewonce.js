@@ -534,16 +534,17 @@ console.log('\n=== View-once capture / reply tests ===\n');
         assert.strictEqual(vo.buildSavePayload('imageMessage', Buffer.alloc(0)), null);
     });
 
-    await ok('save with no quote asks to reply to a media message', async () => {
+    await ok('vv with no quote reacts ❌ and stays silent (quiet family — no text)', async () => {
         resetGlobals();
         const { ctx, sent, replies } = saveCtx({ m: { key: { id: 'S1' }, chat: CHAT, sender: '923001112222@s.whatsapp.net' } });
         const r = await vo.handleSaveCommand(ctx);
         assert.strictEqual(r.reason, 'no-quote');
-        assert.strictEqual(replies[0], '❗ Reply to a media message.');
-        assert.strictEqual(sent.length, 0, 'no reaction without a quote');
+        assert.strictEqual(replies.length, 0, 'vv/w/viewonce never send text');
+        assert.deepStrictEqual(reacts(sent), ['❌']);
+        assert.strictEqual(sent.length, 1, 'only the ❌ react');
     });
 
-    await ok('save quoting text rejects with the media-only message', async () => {
+    await ok('vv quoting text rejects silently with just a ❌ react', async () => {
         resetGlobals();
         const { ctx, sent, replies } = saveCtx({
             m: { key: { id: 'S2' }, chat: CHAT, sender: '923001112222@s.whatsapp.net',
@@ -552,7 +553,7 @@ console.log('\n=== View-once capture / reply tests ===\n');
         });
         const r = await vo.handleSaveCommand(ctx);
         assert.strictEqual(r.reason, 'not-media');
-        assert.strictEqual(replies[0], '❗ Only images, videos, audio, stickers, or documents.');
+        assert.strictEqual(replies.length, 0, 'vv/w/viewonce never send text');
         assert.deepStrictEqual(reacts(sent), ['⏳', '❌']);
     });
 
@@ -609,7 +610,7 @@ console.log('\n=== View-once capture / reply tests ===\n');
         assert.strictEqual(media[0].p.video.toString(), 'VID2');
     });
 
-    await ok('save reports a failed download instead of failing silently', async () => {
+    await ok('vv reports a failed download with just a ❌ react (no text)', async () => {
         resetGlobals();
         const { ctx, sent, replies } = saveCtx({
             download: failingDownload,
@@ -620,7 +621,7 @@ console.log('\n=== View-once capture / reply tests ===\n');
         });
         const r = await vo.handleSaveCommand(ctx);
         assert.strictEqual(r.reason, 'download-failed');
-        assert.strictEqual(replies[0], '❌ Failed to download media.');
+        assert.strictEqual(replies.length, 0, 'vv/w/viewonce never send text');
         assert.deepStrictEqual(reacts(sent), ['⏳', '❌']);
     });
 
@@ -644,7 +645,7 @@ console.log('\n=== View-once capture / reply tests ===\n');
         assert.strictEqual(replies.length, 0);
     });
 
-    await ok('save on a one-time photo with no capture sends the blocked notice WITH the reason', async () => {
+    await ok('viewonce on a one-time photo with no capture stays silent with just a ❌ react', async () => {
         resetGlobals();
         const { ctx, sent, replies } = saveCtx({
             command: 'viewonce',
@@ -655,11 +656,9 @@ console.log('\n=== View-once capture / reply tests ===\n');
         const r = await vo.handleSaveCommand(ctx);
         assert.strictEqual(r.reason, 'no-keys');
         const texts = sent.filter(s => s.p.text);
-        assert.strictEqual(texts.length, 1, 'exactly one notice');
-        assert.strictEqual(texts[0].jid, BOT, 'notice goes to the bot DM');
-        assert.ok(texts[0].p.text.includes('media key'), 'notice must name the missing-key cause');
+        assert.strictEqual(texts.length, 0, 'quiet family sends no blocked notice anywhere');
         assert.deepStrictEqual(reacts(sent), ['⏳', '❌']);
-        assert.strictEqual(replies.length, 0, 'no chat spam — the notice lives in the bot DM');
+        assert.strictEqual(replies.length, 0, 'no chat text either');
     });
 
     await ok('.vv replying to a view-once STUB (empty quoted proto) is recognised as view-once, not "Only images..."', async () => {
@@ -676,10 +675,12 @@ console.log('\n=== View-once capture / reply tests ===\n');
         assert.strictEqual(r.reason, 'no-keys');
         assert.ok(!replies.some(t => t.includes('Only images')), 'stub must not fall through to the regular-media reply');
         const texts = sent.filter(s => s.p.text);
-        assert.ok(texts.some(s => s.p.text.includes('media key')), 'blocked notice must name the missing-key cause');
+        assert.strictEqual(texts.length, 0, 'quiet family sends no blocked notice text');
+        assert.strictEqual(replies.length, 0, 'no chat text either');
+        assert.deepStrictEqual(reacts(sent), ['⏳', '❌']);
     });
 
-    await ok('.vv in the same chat also shows the blocked reason in that chat, not just the bot DM', async () => {
+    await ok('.vv in the same chat stays silent on a blocked view-once — just a ❌ react, no long text', async () => {
         resetGlobals();
         const { ctx, sent, replies } = saveCtx({
             command: 'vv', dest: 'chat', withCaption: true, workingReact: '⏳', successReact: '✅',
@@ -689,7 +690,8 @@ console.log('\n=== View-once capture / reply tests ===\n');
         });
         const r = await vo.handleSaveCommand(ctx);
         assert.strictEqual(r.reason, 'no-keys');
-        assert.ok(replies.some(t => t.includes('One-time photo save nahi ho sakti')), 'chat must get the blocked reason, not just a ❌ react');
+        assert.strictEqual(replies.length, 0, 'no long "save nahi ho sakti" text in the chat');
+        assert.strictEqual(sent.filter(s => s.p.text).length, 0, 'no blocked notice text anywhere');
         assert.deepStrictEqual(reacts(sent), ['⏳', '❌']);
     });
 

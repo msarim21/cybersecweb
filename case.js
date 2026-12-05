@@ -4076,7 +4076,10 @@ global.author = "GAME CHANGER";
 // ============ ANTIEDIT / ANTIDELETE MESSAGE INTERCEPTOR ============
 // Store only other people's messages for antiedit/antidelete recovery
 // Owner/linked commands skip this — was blocking fast command replies
-if (!(isCmd && _cmdFastPath) && m.key?.id && m.key?.remoteJid && !m.message?.protocolMessage && !isOwnMessage(m, devtrust)) {
+// Skip editedMessage too (like pair.js's ANTIEDIT CACHE): an edit arriving
+// via upsert would otherwise OVERWRITE the stored original with the new
+// text before the detector below reads it, so the report shows old = new.
+if (!(isCmd && _cmdFastPath) && m.key?.id && m.key?.remoteJid && !m.message?.protocolMessage && !m.message?.editedMessage && !isOwnMessage(m, devtrust)) {
     const _chatId = m.key.remoteJid;
     const _msgId = m.key.id;
     try {
