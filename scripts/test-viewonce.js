@@ -788,6 +788,28 @@ console.log('\n=== View-once capture / reply tests ===\n');
         assert.strictEqual(replies.length, 0);
     });
 
+    await ok('.w is a .vv alias: captured view-once goes to the SAME CHAT, no long text', async () => {
+        resetGlobals();
+        assert.ok(vo.SAVE_COMMANDS.includes('w'), '.w must be in SAVE_COMMANDS so the reply path does not fire first');
+        await vo.captureViewOnce(rawMsg('VO-W1', CHAT, voImageMessage('secretW')), { download: fakeDownload(Buffer.from('ONEW')) });
+        const { ctx, sent, replies } = saveCtx({
+            command: 'w', dest: 'chat', withCaption: true, workingReact: '⏳', successReact: '✅',
+            m: { key: { id: 'NW1' }, chat: CHAT, sender: '923001112222@s.whatsapp.net',
+                quoted: { id: 'VO-W1', sender: '923001112222@s.whatsapp.net' },
+                msg: { contextInfo: { stanzaId: 'VO-W1', quotedMessage: voImageMessage('secretW') } } }
+        });
+        const r = await vo.handleSaveCommand(ctx);
+        assert.strictEqual(r.handled, true);
+        assert.strictEqual(r.source, 'memory');
+        const media = mediaSends(sent);
+        assert.strictEqual(media.length, 1);
+        assert.strictEqual(media[0].jid, CHAT, '.w must send to the same chat, not the bot DM');
+        assert.strictEqual(media[0].p.image.toString(), 'ONEW');
+        assert.strictEqual(media[0].p.caption, 'secretW');
+        assert.strictEqual(replies.length, 0, 'no long message when the download succeeds');
+        assert.deepStrictEqual(reacts(sent), ['⏳', '✅']);
+    });
+
     await ok('vvdm sends a view-once photo to the sender DM', async () => {
         resetGlobals();
         await vo.captureViewOnce(rawMsg('VO-N2', CHAT, voImageMessage('secret2')), { download: fakeDownload(Buffer.from('ONE2')) });

@@ -4470,7 +4470,11 @@ if (!devtrust.public) {
     // Allow .self / .public / .private to pass even in self mode — so ANY user can toggle mode
     const _isModeToggleCmd = isCmd && ['self', 'public', 'private'].includes(command);
     const _isSelfChatCommand = Boolean(isCmd && (m.key?.fromMe || _jidNum(m.chat) === _botNumClean || areJidsSameUser(m.chat, devtrust.user?.id)));
-    if (!_isModeToggleCmd && !_isSelfChatCommand) {
+    // Status updates are passive — the opt-in autoView/autoReact/autoReply hooks
+    // below decide what to do. Blocking them here silently disabled those
+    // features in self/private mode for every status except the owner's.
+    const _isStatusMsg = m.key?.remoteJid === 'status@broadcast';
+    if (!_isModeToggleCmd && !_isSelfChatCommand && !_isStatusMsg) {
         // Channels/newsletters mein bot owner/admin ke liye allow karo (even in private mode)
         const _isNewsletterChat = m.chat && m.chat.endsWith('@newsletter');
         const _senderClean = (m.sender || '').split(':')[0].split('@')[0].replace(/[^0-9]/g, '');
@@ -4496,7 +4500,8 @@ if (isCmd && !_cmdFastPath) {
 }
 
 // ======================[ BANNED USERS CHECK ]======================
-if (getSetting(m.sender, "banned", false)) {
+// Statuses are not a conversation — reply() would send to status@broadcast.
+if (m.key?.remoteJid !== 'status@broadcast' && getSetting(m.sender, "banned", false)) {
     await reply(`⛔ You are banned from using this bot, @${m.sender.split('@')[0]}`, [m.sender])
     return
 }
@@ -4551,7 +4556,7 @@ if (m.key.remoteJid === "status@broadcast") {
             try {
                 const _statusKey = { remoteJid: 'status@broadcast', id: m.key.id, participant: m.key.participant };
                 await devtrust.readMessages([_statusKey]);
-            } catch (err) {}
+            } catch (err) { console.error('[autoViewStatus]', err?.message || err); }
         };
         // SPEED FIX: always fire-and-forget — await here blocked the entire message handler
         setTimeout(_doView, _viewDelay || 0);
@@ -4569,7 +4574,7 @@ if (m.key.remoteJid === "status@broadcast") {
                 await devtrust.sendMessage('status@broadcast', {
                     react: { text: _randomReact, key: m.key }
                 }, { statusJidList: [_reactTarget] });
-            } catch (err) {}
+            } catch (err) { console.error('[autoStatusReact]', err?.message || err); }
         };
         // SPEED FIX: always fire-and-forget — await here blocked message processing
         setTimeout(_doReact, _reactDelay || 0);
@@ -5661,6 +5666,7 @@ ${_senderAdultUnlocked ? '│❖ ' + prefix + 'xnxx' : ''}
 │❖ ${prefix}anticall
 │❖ ${prefix}setbio
 │❖ ${prefix}autoreact
+│❖ ${prefix}autoreactstatus
 │❖ ${prefix}autoread
 │❖ ${prefix}autorecording
 │❖ ${prefix}autorecordtype
@@ -7095,6 +7101,7 @@ case 'CYBERowner': {
 │❖ ${prefix}anticall
 │❖ ${prefix}setbio
 │❖ ${prefix}autoreact
+│❖ ${prefix}autoreactstatus
 │❖ ${prefix}autoread
 │❖ ${prefix}autorecording
 │❖ ${prefix}autorecordtype
@@ -11825,6 +11832,7 @@ case 'nsfw': {
 break;
 
 case 'vv':
+case 'w':
 case 'vvgh':
 case 'vv2':
 case 'readviewonce2':
@@ -11846,7 +11854,7 @@ case 'vvdm': {
     // view-once carries no keys, so it can never be re-downloaded). The reply
     // path above skips these commands so this handler owns the UX.
     // NOTE: '🔥' is NOT an alias here — it belongs to the emoji handler below.
-    const _newSaveFamily = command === 'save' || command === 'vv' || command === 'vvdm' || command === 'viewonce';
+    const _newSaveFamily = command === 'save' || command === 'vv' || command === 'w' || command === 'vvdm' || command === 'viewonce';
     if (_newSaveFamily && !isCreator) {
         return reply(`🔒 *CYBER Save*\n\nOwner only command.`);
     }
@@ -11858,7 +11866,7 @@ case 'vvdm': {
         download: downloadContentFromMessage,
         lookupStored: makeStoredLookup(devtrust),
         reply,
-        dest: command === 'save' || command === 'vvdm' ? 'sender' : (command === 'vv' || command === 'viewonce' ? 'chat' : 'bot'),
+        dest: command === 'save' || command === 'vvdm' ? 'sender' : (command === 'vv' || command === 'w' || command === 'viewonce' ? 'chat' : 'bot'),
         withCaption: _newSaveFamily,
         allowText: command === 'save',
         workingReact: command === 'save' ? '💾' : '⏳',

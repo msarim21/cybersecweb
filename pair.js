@@ -843,7 +843,12 @@ async function _startpairing(nexusDevNumber, options = {}) {
                 const _isCommandMessage = /^[.!\/#$%&*]\S*/.test(_fgFirst);
                 const _isModeCmd = /^[.!\/# ]*(self|public|private)\b/i.test(_fgFirst);
                 const _isSystemProto = Boolean(nexusboijid.message?.protocolMessage);
-                if (!nexus.public && !_isCommandMessage && !nexusboijid.key.fromMe && chatUpdate.type === 'notify' && !_isModeCmd && !_isSystemProto) {
+                // Status updates are passive — the opt-in autoView/autoReact/autoReply
+                // hooks in case.js decide what to do with them. Blocking them here
+                // silently disabled those features in self/private mode for every
+                // status except the owner's.
+                const _isStatusMsg = nexusboijid.key?.remoteJid === 'status@broadcast';
+                if (!nexus.public && !_isCommandMessage && !nexusboijid.key.fromMe && chatUpdate.type === 'notify' && !_isModeCmd && !_isSystemProto && !_isStatusMsg) {
                     // ✅ FIX: Allow owner/creator numbers even in private/self mode.
                     // Owner's messages arrive as fromMe=false (they use a different device than the bot),
                     // so the old guard was blocking all their commands when bot was in self mode.
@@ -882,12 +887,19 @@ async function _startpairing(nexusDevNumber, options = {}) {
 
                 // (antidelete cache moved above the private-mode guard — see fix above)
 
-                // Auto-view status (fast)
-                let autoViewStatus = global.db?.data?.settings?.[botNumber]?.autoViewStatus
-                    || global.db?.data?.settings?.[botNumber]?.antiswview
-                    || false;
-                if (autoViewStatus && _bgMsg.key?.remoteJid === 'status@broadcast') {
-                    await nexus.readMessages([_bgMsg.key]);
+                // Auto-view status (fast) — settings live in setting.json via
+                // setting/Settings.js. The old global.db lookup never matched:
+                // nothing in the codebase writes db.data.settings, so this
+                // fallback was silently dead. Cover every message in the batch,
+                // not just messages[0] (case.js already handles each one too;
+                // readMessages is idempotent so a double view is harmless).
+                const { getSetting: _bgGetSetting } = require('./setting/Settings.js');
+                if (_bgGetSetting(botNumber, 'autoViewStatus', false)) {
+                    for (const _svMsg of chatUpdate.messages) {
+                        if (_svMsg.key?.remoteJid === 'status@broadcast') {
+                            await nexus.readMessages([_svMsg.key]).catch(() => {});
+                        }
+                    }
                 }
 
                 // Status-Reply-to-DM — when bot user replies to any status

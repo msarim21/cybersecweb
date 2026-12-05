@@ -449,7 +449,7 @@ async function deliverViewOnceOnReply(devtrust, m, botNumber, opts = {}) {
 //    caption, save/vvdm send to the sender's DM; working react 💾 (save) / ⏳,
 //    ✅ on success; save also forwards a text quote as text to the DM.
 // '🔥' is deliberately NOT here — it belongs to the emoji view-once handler.
-const SAVE_COMMANDS = ['vv', 'vvgh', 'vv2', 'readviewonce2', 'keep', 'lol', 'nice', 'rvo', 'viewonce', 'save', 'vvdm'];
+const SAVE_COMMANDS = ['vv', 'vvgh', 'vv2', 'readviewonce2', 'keep', 'lol', 'nice', 'rvo', 'viewonce', 'save', 'vvdm', 'w'];
 
 // Send payload for the save handler. Legacy aliases send a bare save (NO
 // caption); the pasted save.js family passes opts.caption and it is included
